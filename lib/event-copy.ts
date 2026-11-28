@@ -1,4 +1,4 @@
-import { canEditPrograms } from "./program-edit";
+import { isLead } from "./roles";
 
 export type EventCopyRow = {
   id: string;
@@ -20,7 +20,7 @@ export function commitEventCopy(args: {
 }):
   | { ok: true; writes: { id: string; data: EventCopyWrite }[] }
   | { ok: false; message: string; fieldErrors: Record<string, string> } {
-  if (!canEditPrograms(args.role)) return { ok: false, message: "Only a Lead can save this.", fieldErrors: {} };
+  if (!isLead(args.role)) return { ok: false, message: "Only a Lead can save this.", fieldErrors: {} };
   const events = (args.input as { events?: unknown })?.events;
   if (!Array.isArray(events) || events.length > 80) {
     return { ok: false, message: "Check the fields and try again.", fieldErrors: {} };

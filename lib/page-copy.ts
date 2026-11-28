@@ -1,4 +1,4 @@
-import { canEditPrograms } from "./program-edit";
+import { isLead } from "./roles";
 
 export const pageCopyKeys = {
   sessions: "copy.sessions",
@@ -43,7 +43,7 @@ export function commitPageCopy(args: {
   page: PageCopyKey;
   input: unknown;
 }): { ok: true; value: string } | { ok: false; message: string; fieldErrors: Record<string, string> } {
-  if (!canEditPrograms(args.role)) return { ok: false, message: "Only a Lead can save this.", fieldErrors: {} };
+  if (!isLead(args.role)) return { ok: false, message: "Only a Lead can save this.", fieldErrors: {} };
   const body = args.input as { title?: unknown; lede?: unknown };
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   const lede = typeof body?.lede === "string" ? body.lede.trim() : "";

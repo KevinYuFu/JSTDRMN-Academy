@@ -5,13 +5,13 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { personName } from "@/lib/dashboard-people";
-import { isLeadActor } from "@/lib/promote";
+import { isLead } from "@/lib/roles";
 
 /** Lead may rename a person. Role, email, password, and sessions are not accepted. */
 export async function savePersonName(formData: FormData) {
   const actor = await requireUser();
   const userId = String(formData.get("userId") ?? "");
-  if (!isLeadActor(actor.role)) redirect("/teacher?tab=people&nameError=forbidden");
+  if (!isLead(actor.role)) redirect("/teacher?tab=people&nameError=forbidden");
   const decision = personName(String(formData.get("name") ?? ""));
   if (!decision.ok) redirect("/teacher?tab=people&nameError=invalid");
   const target = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { id: true } }) : null;

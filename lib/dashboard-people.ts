@@ -1,8 +1,8 @@
-import { canonicalRole, roleLabel } from "./promote";
+import { normalizeRole, roleLabel } from "./roles";
 
 /** Screen label only. Stored roles stay student, mentor, instructor, and lead. */
 export function dashboardRoleLabel(role: string | null | undefined) {
-  if (canonicalRole(role) === "lead") return "Lead Instructor";
+  if (normalizeRole(role) === "lead") return "Lead Instructor";
   return roleLabel(role);
 }
 

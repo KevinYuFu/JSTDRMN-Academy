@@ -4,7 +4,7 @@ import { getUser } from "@/lib/auth";
 import { listActiveMentors, listCourses, loadPageCopy } from "@/lib/content";
 import { unpackMentorList } from "@/lib/mentors";
 import type { PageCopy } from "@/lib/page-copy";
-import { canEditPrograms } from "@/lib/program-edit";
+import { isLead } from "@/lib/roles";
 import type { MentorView } from "@/components/mentor-roster";
 
 function mentorViews(mentors: Awaited<ReturnType<typeof listActiveMentors>>): MentorView[] {
@@ -39,7 +39,7 @@ async function SessionsLive({
   const [user, query] = await Promise.all([getUser(), searchParams]);
   return (
     <SessionsBoard
-      lead={canEditPrograms(user?.role)}
+      lead={isLead(user?.role)}
       copy={copy}
       courseId={courseId}
       viewer={user ? { name: user.name, email: user.email } : null}

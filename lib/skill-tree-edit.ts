@@ -4,7 +4,6 @@
  * A change is kept only when the whole tree still matches that shape.
  */
 
-import { isLead } from "./roles";
 import {
   findNode,
   skillTree,
@@ -66,11 +65,6 @@ export const skillTreeErrorCopy: Record<string, string> = {
   invalid: "That change did not save.",
   forbidden: "Only a Lead can edit the skill tree.",
 };
-
-/** Lead, including the older teacher and admin words. */
-export function canEditSkillTree(role: string | null | undefined) {
-  return isLead(role);
-}
 
 export function draftFromNode(node: SkillNode): NodeDraft {
   return {

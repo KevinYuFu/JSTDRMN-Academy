@@ -1,7 +1,8 @@
 import { setUserRole } from "@/app/role-actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { roleChoices, roleLabel } from "@/lib/promote";
+import { roleChoices } from "@/lib/promote";
+import { roleLabel } from "@/lib/roles";
 
 export function RoleControls({ userId, name, role }: { userId: string; name: string; role: string }) {
   const current = roleLabel(role);

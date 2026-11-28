@@ -7,8 +7,9 @@ import { ProgramGroup } from "@/components/program-groups";
 import { listCourses } from "@/lib/content";
 import { formatCad, prices } from "@/lib/config";
 import { getUser } from "@/lib/auth";
-import { canEditPrograms, listingEditItems } from "@/lib/program-edit";
+import { listingEditItems } from "@/lib/program-edit";
 import { programGroups } from "@/lib/program-labels";
+import { isLead } from "@/lib/roles";
 
 const guestSubscribeHref = "/signup?next=/checkout?product=headliner";
 
@@ -85,7 +86,7 @@ async function ProgramsForViewer({ programs }: { programs: Course[] }) {
   const user = await getUser();
   const { banner, cards } = listingPrograms(programs);
   const editItems = listingEditItems(banner, cards);
-  const lead = canEditPrograms(user?.role) && editItems.length > 0;
+  const lead = isLead(user?.role) && editItems.length > 0;
   const subscribeHref = user ? "/checkout?product=headliner" : guestSubscribeHref;
   const body = <ProgramsBody programs={programs} lead={lead} subscribeHref={subscribeHref} />;
   if (!lead) return body;

@@ -9,11 +9,11 @@ import {
   unlinkedChildren,
   type SkillNode,
 } from "./skill-tree";
+import { isLead } from "./roles";
 import {
   addChildNode,
   applyNodePatch,
   builtinSkillTree,
-  canEditSkillTree,
   draftFromFields,
   draftFromNode,
   moveNode,
@@ -53,8 +53,8 @@ describe("skill tree document", () => {
 
 describe("skill tree edits", () => {
   it("lets a Lead edit and blocks everyone else", () => {
-    for (const role of ["lead", "teacher", "admin"]) assert.equal(canEditSkillTree(role), true);
-    for (const role of ["instructor", "mentor", "student", null, ""]) assert.equal(canEditSkillTree(role), false);
+    for (const role of ["lead", "teacher", "admin"]) assert.equal(isLead(role), true);
+    for (const role of ["instructor", "mentor", "student", null, ""]) assert.equal(isLead(role), false);
   });
 
   it("changes a title and shows it on the public map", () => {

@@ -135,16 +135,6 @@ export type ProgramEditorEvent =
   | { type: "failed"; message: string; fieldErrors?: Record<string, string> }
   | { type: "sync"; items: ProgramEditItem[] };
 
-/** Lead only, including the older teacher and admin words. Mentor and Instructor are not Lead. */
-export function canEditPrograms(role: string | null | undefined) {
-  return isLead(role);
-}
-
-/** The public page. Edit is a separate step, including for a Lead. */
-export function initialEditorMode(): ProgramEditorMode {
-  return "view";
-}
-
 /** Same programs the Programs list renders. */
 export function isListingProgram(course: { placement: string; access: string }) {
   return course.placement === "banner" || (course.placement === "grid" && course.access !== "request");
@@ -252,7 +242,7 @@ export function pathsForSavedPrograms(rows: Pick<ProgramContentRow, "slug" | "ac
 export function createProgramEditorState(items: ProgramEditItem[]): ProgramEditorState {
   const drafts = items.map(copyItem);
   return {
-    mode: initialEditorMode(),
+    mode: "view",
     drafts,
     saved: drafts.map(copyItem),
     message: null,
@@ -324,7 +314,7 @@ export async function commitProgramEdits(args: {
   input: unknown;
   store: ProgramEditStore;
 }): Promise<CommitResult> {
-  if (!canEditPrograms(args.role)) {
+  if (!isLead(args.role)) {
     return fail(programEditCopy.forbidden);
   }
   const parsed = parseSubmission(args.input);

@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { isLead } from "./roles";
 import {
-  canEditPrograms,
   commitProgramEdits,
   createProgramEditorState,
   detailEditItem,
   editorIsDirty,
   formatPriceInput,
-  initialEditorMode,
   listingEditItems,
   parsePriceDollars,
   persistProgramEdits,
@@ -73,7 +72,6 @@ function text(id: string, extra: Record<string, unknown> = {}) {
 
 describe("who can edit programs", () => {
   it("starts every role on the read-only page", () => {
-    assert.equal(initialEditorMode(), "view");
     const state = createProgramEditorState(listingEditItems(null, [row({ id: "crs_dj" })]));
     assert.equal(state.mode, "view");
     assert.equal(editorIsDirty(state), false);
@@ -82,13 +80,13 @@ describe("who can edit programs", () => {
 
   it("allows Lead, including the old teacher and admin words", () => {
     for (const role of ["lead", "teacher", "admin", " Teacher "]) {
-      assert.equal(canEditPrograms(role), true, role);
+      assert.equal(isLead(role), true, role);
     }
   });
 
   it("blocks Mentor, Instructor, Student, and guests", () => {
     for (const role of ["mentor", "instructor", "student", "owner", "", null, undefined]) {
-      assert.equal(canEditPrograms(role), false, String(role));
+      assert.equal(isLead(role), false, String(role));
     }
   });
 });

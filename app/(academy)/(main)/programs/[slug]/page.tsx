@@ -9,8 +9,9 @@ import { courseBySlug, lessonsForCourse, listCourses } from "@/lib/content";
 import { hubspotApplyUrl } from "@/lib/config";
 import { getUser } from "@/lib/auth";
 import { isStaff } from "@/lib/entitlements";
-import { canEditPrograms, detailEditItem } from "@/lib/program-edit";
+import { detailEditItem } from "@/lib/program-edit";
 import { enrollmentPrice } from "@/lib/program-labels";
+import { isLead } from "@/lib/roles";
 
 type ProgramRecord = Course & { cohorts: Cohort[] };
 
@@ -137,7 +138,7 @@ async function ProgramForViewer({
   searchParams: Promise<{ unlocked?: string }>;
 }) {
   const [user, query] = await Promise.all([getUser(), searchParams]);
-  const lead = canEditPrograms(user?.role);
+  const lead = isLead(user?.role);
   const page = (
     <ProgramDetail
       program={program}
