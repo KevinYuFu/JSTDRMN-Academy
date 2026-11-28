@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireLead } from "@/lib/auth";
 import { loadSkillTreeForWrite, refreshContent, saveSkillTree } from "@/lib/content";
-import { skillTreeSaveTags } from "@/lib/content-tags";
+import { contentTags } from "@/lib/content-tags";
 import {
   addChildNode,
   applyNodePatch,
@@ -19,7 +19,7 @@ import { findNode } from "@/lib/skill-tree";
 const DRAFT_KEYS = ["cardTitle", "crumb", "pageTitle", "cardSub", "mapSub", "blurb", "hint", "slug", "shortcut"] as const;
 
 function refresh() {
-  refreshContent(skillTreeSaveTags());
+  refreshContent([contentTags.skillTree]);
   revalidatePath("/skill-tree", "layout");
   revalidatePath("/teacher/skill-tree");
   revalidatePath("/teacher");

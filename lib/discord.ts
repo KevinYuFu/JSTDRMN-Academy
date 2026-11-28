@@ -67,10 +67,6 @@ export async function syncHeadlinerRole(input: {
   return { ok: true, skipped: false, action: input.active ? "add" : "remove" };
 }
 
-export function discordProducerRoleId() {
-  return process.env.DISCORD_PRODUCER_ROLE_ID?.trim() || null;
-}
-
 /**
  * Posts to a channel. Without DISCORD_BOT_TOKEN this skips so the caller can log the message instead.
  */

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   containerAccess,
-  discordCardAccess,
+  headlinerPerk,
   earlierLessonsComplete,
   lessonAccess,
   toEntitlementRecords,
@@ -325,19 +325,19 @@ describe("Headliner-only perks", () => {
   const member = grant({ product: "headliner", courseId: null, cohortId: null });
 
   it("opens the Discord card only for an active Headliner", () => {
-    assert.equal(discordCardAccess({ role: "student", entitlements: [member], now }).allowed, true);
-    assert.equal(discordCardAccess({ role: "admin", entitlements: [], now }).allowed, true);
-    const missing = discordCardAccess({ role: "student", entitlements: [], now });
+    assert.equal(headlinerPerk({ role: "student", entitlements: [member], now }).allowed, true);
+    assert.equal(headlinerPerk({ role: "admin", entitlements: [], now }).allowed, true);
+    const missing = headlinerPerk({ role: "student", entitlements: [], now });
     assert.deepEqual(missing, { allowed: false, upsell: "headliner", reason: "missing" });
-    const otherProgram = discordCardAccess({
+    const otherProgram = headlinerPerk({
       role: "student",
       entitlements: [grant({ product: "program", courseId: "crs_fb2b", cohortId: null })],
       now,
     });
     assert.equal(otherProgram.allowed, false);
     assert.equal(otherProgram.upsell, "headliner");
-    assert.equal(discordCardAccess({ role: "teacher", entitlements: [], now }).reason, "role");
-    const revoked = discordCardAccess({
+    assert.equal(headlinerPerk({ role: "teacher", entitlements: [], now }).reason, "role");
+    const revoked = headlinerPerk({
       role: "student",
       entitlements: [grant({ product: "headliner", courseId: null, cohortId: null, status: "revoked" })],
       now,
@@ -345,7 +345,7 @@ describe("Headliner-only perks", () => {
     assert.equal(revoked.allowed, false);
     assert.equal(revoked.reason, "revoked");
     assert.equal(revoked.upsell, "headliner");
-    const expired = discordCardAccess({
+    const expired = headlinerPerk({
       role: "student",
       entitlements: [
         grant({
@@ -360,7 +360,7 @@ describe("Headliner-only perks", () => {
     assert.equal(expired.allowed, false);
     assert.equal(expired.reason, "expired");
     assert.equal(expired.upsell, "headliner");
-    const cohortOnly = discordCardAccess({ role: "student", entitlements: [grant()], now });
+    const cohortOnly = headlinerPerk({ role: "student", entitlements: [grant()], now });
     assert.equal(cohortOnly.allowed, false);
     assert.equal(cohortOnly.upsell, "headliner");
   });

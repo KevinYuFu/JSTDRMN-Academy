@@ -9,7 +9,6 @@ import {
   parsePreviewHost,
 } from "../scripts/local-review-guard.mjs";
 
-export const LOCAL_REVIEW_ORIGIN = `http://127.0.0.1:${LOCAL_APP_PORT}`;
 export const LOCAL_REVIEW_HOST = `127.0.0.1:${LOCAL_APP_PORT}`;
 export const LOCAL_REVIEW_META_KEY = "localReviewBootstrap";
 

@@ -5,7 +5,7 @@ import { ProgressionTree } from "@/components/progression-tree";
 import { lessonsForCourse, listCourses, tracksForCourse } from "@/lib/content";
 import { getUser } from "@/lib/auth";
 import { formatCad, prices } from "@/lib/config";
-import { discordCardAccess } from "@/lib/entitlements";
+import { headlinerPerk } from "@/lib/entitlements";
 import { entitlementRecords } from "@/lib/learn";
 import { flattenTracks, buildTrackTree } from "@/lib/tracks";
 
@@ -27,7 +27,7 @@ export default async function HeadlinerPage({
   const user = await getUser();
   const records = user ? await entitlementRecords(user.id) : [];
   const role = user?.role ?? "student";
-  const discord = discordCardAccess({ role, entitlements: records });
+  const discord = headlinerPerk({ role, entitlements: records });
   const subscribeHref = user ? "/checkout?product=headliner" : "/signup?next=/checkout?product=headliner";
   const firstLesson = new Map<string, string>();
   for (const lesson of course.lessons) {

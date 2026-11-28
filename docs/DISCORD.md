@@ -21,7 +21,7 @@ Authorization is `Bot {token}`. Add on grant, delete on revoke or expiry handlin
 7. **Event join links are not all Discord.** An event action is a type (`link` or `calendar`), a URL, and a button label. Connect Discord is required only when that URL is a Discord host. Zoom, Instagram, a Google Calendar link, and an `.ics` download open without it.
 8. **Scheduled announcements** post with `POST /channels/{channel.id}/messages` from `GET /api/cron/announcements`. Each run sends every announcement that is already due. On a Vercel Hobby account that job runs once a day at `0 19 * * *`, about 3pm Toronto (3pm during EDT, 2pm during EST). Teachers should set send times before then. For a precise time later, use Vercel Pro or a free external pinger such as cron-job.org hitting the route with `CRON_SECRET`. No bot token means the row is marked sent and the text is logged locally instead of posted.
 
-The card is rendered only when `discordCardAccess` allows it: staff, or a live Headliner entitlement. A course purchase or a cohort seat does not show the join card.
+The card is rendered only when `headlinerPerk` allows it: staff, or a live Headliner entitlement. A course purchase or a cohort seat does not show the join card.
 
 ## What this repo does today
 

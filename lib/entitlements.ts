@@ -210,8 +210,6 @@ export function headlinerPerk(input: {
   return { allowed: true, upsell: null, reason: "entitlement" };
 }
 
-export const discordCardAccess = headlinerPerk;
-
 export function earlierLessonsComplete(
   lessons: { id: string; position: number; completed: boolean }[],
   lessonId: string,
