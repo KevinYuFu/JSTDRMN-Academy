@@ -1,5 +1,5 @@
 import { packMentorList, parseMentorList } from "./mentors";
-import { canEditPrograms } from "./program-edit";
+import { isLead } from "./roles";
 
 export type MentorCopyRow = {
   id: string;
@@ -46,7 +46,7 @@ export function commitMentorCopy(args: {
 }):
   | { ok: true; writes: { id: string; data: MentorCopyWrite }[] }
   | { ok: false; message: string; fieldErrors: Record<string, string> } {
-  if (!canEditPrograms(args.role)) return { ok: false, message: "Only a Lead can save this.", fieldErrors: {} };
+  if (!isLead(args.role)) return { ok: false, message: "Only a Lead can save this.", fieldErrors: {} };
   const programs = (args.input as { mentors?: unknown })?.mentors;
   if (!Array.isArray(programs) || programs.length === 0 || programs.length > 40) {
     return { ok: false, message: "Check the fields and try again.", fieldErrors: {} };

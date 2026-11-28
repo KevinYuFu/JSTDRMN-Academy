@@ -1,5 +1,5 @@
 import { findNode, type SkillBlock, type SkillNode, type SkillPage } from "./skill-tree";
-import { canEditPrograms } from "./program-edit";
+import { isLead } from "./roles";
 
 export type SkillCopyPatch = { path: string; value: string };
 
@@ -179,7 +179,7 @@ export function applySkillDraftChange(drafts: Record<string, string>, path: stri
 }
 
 export function commitSkillCopy(args: { role: string | null | undefined; tree: SkillNode; patches: unknown }) {
-  if (!canEditPrograms(args.role)) {
+  if (!isLead(args.role)) {
     return { ok: false as const, message: "Only a Lead can save this.", fieldErrors: {} as Record<string, string> };
   }
   if (!Array.isArray(args.patches)) return invalid("tree", "Check the fields and try again.");

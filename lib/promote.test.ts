@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { decidePromotion, isLeadActor, roleChoices, roleLabel } from "./promote";
+import { decidePromotion, roleChoices } from "./promote";
+import { isLead, roleLabel } from "./roles";
 
 const base = {
   actorRole: "lead",
@@ -14,7 +15,7 @@ const base = {
 describe("who can change a role", () => {
   it("lets a Lead, including old teacher and admin, promote and demote", () => {
     for (const actorRole of ["lead", "teacher", "admin"]) {
-      assert.equal(isLeadActor(actorRole), true);
+      assert.equal(isLead(actorRole), true);
       assert.deepEqual(decidePromotion({ ...base, actorRole, nextRole: "mentor" }), { ok: true, role: "mentor" });
       assert.deepEqual(decidePromotion({ ...base, actorRole, nextRole: "instructor" }), { ok: true, role: "instructor" });
       assert.deepEqual(decidePromotion({ ...base, actorRole, nextRole: "lead" }), { ok: true, role: "lead" });
@@ -27,7 +28,7 @@ describe("who can change a role", () => {
 
   it("blocks students, mentors, and instructors", () => {
     for (const actorRole of ["student", "mentor", "instructor", "owner", ""]) {
-      assert.equal(isLeadActor(actorRole), false);
+      assert.equal(isLead(actorRole), false);
       assert.deepEqual(decidePromotion({ ...base, actorRole }), { ok: false, reason: "forbidden" });
     }
   });

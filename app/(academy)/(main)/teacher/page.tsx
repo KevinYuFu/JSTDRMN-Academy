@@ -5,7 +5,7 @@ import { PeopleTable } from "@/components/dashboard/people-table";
 import styles from "@/components/dashboard/dashboard.module.css";
 import { coursePageHref, dashboardRoleLabel } from "@/lib/dashboard-people";
 import { isStaff } from "@/lib/entitlements";
-import { canonicalRole, isLeadActor, roleLabel } from "@/lib/promote";
+import { isLead, normalizeRole, roleLabel } from "@/lib/roles";
 import { staffDashboard } from "@/lib/staff-data";
 
 export const instant = false;
@@ -41,7 +41,7 @@ export default async function TeacherPage({
 }) {
   const { staff, catalog, comments, people, logs, cohorts, requests, mentors } = await staffDashboard();
   const query = await searchParams;
-  const lead = isLeadActor(staff.role);
+  const lead = isLead(staff.role);
   const courses = catalog.filter((course) => course.access !== "request");
   const roleError = query.roleError ? roleErrors[query.roleError] ?? "That role change did not save." : null;
   const nameError = query.nameError ? nameErrors[query.nameError] ?? "That name did not save." : null;
@@ -165,7 +165,7 @@ export default async function TeacherPage({
                 discord: person.discordId ? `Linked${person.discordUsername ? ` as ${person.discordUsername}` : ""}` : "Not linked",
               }))}
             />
-            <p className="note">{people.filter((person) => canonicalRole(person.role) === "student").length} of these accounts are students. The table lists every signup.</p>
+            <p className="note">{people.filter((person) => normalizeRole(person.role) === "student").length} of these accounts are students. The table lists every signup.</p>
             <p><Link className="pill pill-purple" href="/teacher/access">Grant or revoke access</Link></p>
             <section className="card" style={{ padding: "8px 16px 12px" }}>
               <h2 className="section-label">Mentor cards</h2>

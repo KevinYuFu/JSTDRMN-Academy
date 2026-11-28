@@ -4,7 +4,7 @@ import { getUser } from "@/lib/auth";
 import { courseBySlug, listEvents, loadPageCopy } from "@/lib/content";
 import { audienceLabel, canSeeEvent, formatToronto, nextOccurrence, resolveJoin } from "@/lib/events";
 import { entitlementRecords } from "@/lib/learn";
-import { canEditPrograms } from "@/lib/program-edit";
+import { isLead } from "@/lib/roles";
 
 export const instant = false;
 
@@ -55,5 +55,5 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     }));
   const discord = query.discord === "connected" || query.discord === "unconfigured" ? query.discord : null;
 
-  return <EventsBoard lead={canEditPrograms(user?.role)} copy={copy} events={cards} sentDiscord={discord} />;
+  return <EventsBoard lead={isLead(user?.role)} copy={copy} events={cards} sentDiscord={discord} />;
 }

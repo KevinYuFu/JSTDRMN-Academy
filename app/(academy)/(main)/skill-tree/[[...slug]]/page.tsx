@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SkillCopyEditor } from "@/components/skill-tree/copy";
 import { getUser } from "@/lib/auth";
-import { canEditPrograms } from "@/lib/program-edit";
+import { isLead } from "@/lib/roles";
 import { skillTreeNav, skillTreeParams, stackFromSlug, type SkillNode } from "@/lib/skill-tree";
 import { loadSkillTree } from "@/lib/content";
 
@@ -18,7 +18,7 @@ export async function generateStaticParams() {
 
 async function SkillTreeForViewer({ stack }: { stack: SkillNode[] }) {
   const user = await getUser();
-  return <SkillCopyEditor lead={canEditPrograms(user?.role)} stack={stack} />;
+  return <SkillCopyEditor lead={isLead(user?.role)} stack={stack} />;
 }
 
 /**

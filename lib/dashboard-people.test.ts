@@ -26,7 +26,7 @@ describe("person name", () => {
 describe("name save action", () => {
   it("checks for a Lead and writes only the name column", () => {
     const source = readFileSync(new URL("../app/people-actions.ts", import.meta.url), "utf8");
-    assert.match(source, /isLeadActor\(actor\.role\)/);
+    assert.match(source, /isLead\(actor\.role\)/);
     assert.match(source, /data:\s*\{\s*name:\s*decision\.name\s*\}/);
     assert.equal(source.includes("passwordHash"), false);
     assert.equal(source.includes("googleSub"), false);
