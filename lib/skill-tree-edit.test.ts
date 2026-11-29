@@ -345,6 +345,99 @@ describe("skill tree document", () => {
     assert.equal(parsed, null);
   });
 
+  it("parses the built-in map from a JSON string", () => {
+    const parsed = parseSkillTree(JSON.stringify(skillTree));
+    assert.ok(parsed);
+    assert.equal(JSON.stringify(parsed), JSON.stringify(parseSkillTree(skillTree)));
+  });
+
+  it("accepts a cards layout and count that are allowed", () => {
+    const parsed = parseSkillTree(withSections([{ type: "cards", layout: "grid", count: "topic" }]));
+    assert.ok(parsed);
+    const cards = findNode("dj", parsed)?.page?.sections[0];
+    assert.equal(cards?.type, "cards");
+    if (cards?.type !== "cards") return;
+    assert.equal(cards.layout, "grid");
+    assert.equal(cards.count, "topic");
+  });
+
+  it("rejects two siblings that share a slug", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    const right = leaf("right-node");
+    right.slug = ["left-node"];
+    copy.children = [leaf("left-node"), right];
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("rejects two nodes that share an id", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    const right = leaf("other-slug");
+    right.id = "same-id";
+    copy.children = [leaf("same-id"), right];
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("rejects an overview shortcut that matches another path", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    const right = leaf("two");
+    right.fromOverview = ["one"];
+    copy.children = [leaf("one"), right];
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("rejects a shortcut that is a prefix of a path", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    const left = leaf("one");
+    left.slug = ["one", "more"];
+    const right = leaf("two");
+    right.fromOverview = ["one"];
+    copy.children = [left, right];
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("accepts two different overview shortcuts", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    const left = leaf("one");
+    const right = leaf("two");
+    left.fromOverview = ["alpha"];
+    right.fromOverview = ["beta"];
+    copy.children = [left, right];
+    assert.ok(parseSkillTree(copy));
+  });
+
+  it("rejects a deep branch even when another branch is short", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    let deep = leaf("d0");
+    for (let level = 1; level < 12; level += 1) {
+      const parent = leaf(`d${level}`);
+      parent.children = [deep];
+      deep = parent;
+    }
+    copy.children = [leaf("short"), deep];
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("rejects two overview shortcuts that match", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    const left = leaf("one");
+    const right = leaf("two");
+    left.fromOverview = ["shared"];
+    right.fromOverview = ["shared"];
+    copy.children = [left, right];
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("accepts a tree of 400 nodes", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    copy.children = Array.from({ length: 50 }, (_, index) => {
+      const child = leaf(`b-${index}`);
+      const kids = index === 0 ? 6 : 7;
+      child.children = Array.from({ length: kids }, (_, childIndex) => leaf(`b-${index}-${childIndex}`));
+      return child;
+    });
+    assert.ok(parseSkillTree(copy));
+  });
+
   it("rejects a tree with 401 nodes", () => {
     const copy = structuredClone(skillTree) as SkillNode;
     copy.children = Array.from({ length: 50 }, (_, index) => {
