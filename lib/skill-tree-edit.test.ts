@@ -20,6 +20,8 @@ import {
   parseSkillTree,
   removeNode,
   reparentNode,
+  skillTreeErrorCopy,
+  skillTreeSavedCopy,
 } from "./skill-tree-edit";
 
 const routes = [[], ["community"], ["branding"], ["education"], ["dj"], ["dj", "bootcamp"], ["mashup"], ["dj", "intro-production"]];
@@ -260,6 +262,45 @@ describe("skill tree document", () => {
     assert.equal(Object.hasOwn(dj, "curriculum"), false);
   });
 
+  it("accepts a crumb of 120 characters", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    mustNode(copy, "dj").crumb = "a".repeat(120);
+    assert.ok(parseSkillTree(copy));
+  });
+
+  it("rejects a slug part with trailing junk", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    mustNode(copy, "community").slug = ["ok!"];
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("drops a blank node hint", () => {
+    for (const hint of ["", null]) {
+      const copy = structuredClone(skillTree) as SkillNode;
+      (mustNode(copy, "overview") as { hint: unknown }).hint = hint;
+      const parsed = parseSkillTree(copy);
+      assert.ok(parsed);
+      assert.equal(Object.hasOwn(parsed, "hint"), false);
+    }
+  });
+
+  it("drops a blank node group", () => {
+    for (const group of ["", null]) {
+      const copy = structuredClone(skillTree) as SkillNode;
+      (mustNode(copy, "dj") as { group: unknown }).group = group;
+      withSections([{ type: "cards", layout: "stack", group }], copy);
+      const parsed = parseSkillTree(copy);
+      assert.ok(parsed);
+      const dj = findNode("dj", parsed);
+      assert.ok(dj);
+      assert.equal(Object.hasOwn(dj, "group"), false);
+      const cards = dj.page?.sections[0];
+      assert.equal(cards?.type, "cards");
+      if (cards?.type !== "cards") throw new Error("cards block missing");
+      assert.equal(Object.hasOwn(cards, "group"), false);
+    }
+  });
+
   it("drops a blank eyebrow and blurb", () => {
     const copy = structuredClone(skillTree) as SkillNode;
     const page = mustNode(copy, "dj").page as { eyebrow?: unknown; blurb?: unknown; title: string };
@@ -471,6 +512,14 @@ function documentRejections(): { name: string; edit: (copy: SkillNode) => void }
       },
     },
     {
+      name: "rejects a path right id that is not a slug",
+      edit: (copy) => {
+        const path = mustNode(copy, "dj").path;
+        if (!path) throw new Error("path missing");
+        path.right = ["Not-A-Slug", "intro-production", "intermediate-production", "track-finisher"];
+      },
+    },
+    {
       name: "rejects a path with 25 edges",
       edit: (copy) => {
         const path = mustNode(copy, "dj").path;
@@ -623,6 +672,41 @@ const orderedNode = {
 };
 
 describe("skill tree edits", () => {
+  it("keeps the saved and error sentences", () => {
+    assert.deepEqual(skillTreeSavedCopy, {
+      saved: "Saved. The public Skill Tree shows this now.",
+      order: "Order saved. The public Skill Tree shows this now.",
+      moved: "Moved. The public Skill Tree shows this now.",
+      added: "Added. The public Skill Tree shows this now.",
+      removed: "Removed. The public Skill Tree shows this now.",
+    });
+    assert.deepEqual(skillTreeErrorCopy, {
+      title: "Add a title.",
+      crumb: "Add the short name in the path.",
+      slug: "Use a lowercase slug. A sibling already has this one.",
+      shortcut: "That overview shortcut is already used.",
+      root: "The overview stays where it is.",
+      cycle: "A node cannot move under itself.",
+      missing: "That node is not in the tree.",
+      invalid: "That change did not save.",
+      forbidden: "Only a Lead can edit the skill tree.",
+    });
+  });
+
+  it("turns a bare node into an empty draft", () => {
+    assert.deepEqual(draftFromNode(leaf("plain")), {
+      cardTitle: "plain",
+      crumb: "plain",
+      pageTitle: "",
+      cardSub: "",
+      mapSub: "",
+      blurb: "",
+      hint: "",
+      slug: "plain",
+      shortcut: "",
+    });
+  });
+
   it("lets a Lead edit and blocks everyone else", () => {
     for (const role of ["lead", "teacher", "admin"]) assert.equal(isLead(role), true);
     for (const role of ["instructor", "mentor", "student", null, ""]) assert.equal(isLead(role), false);

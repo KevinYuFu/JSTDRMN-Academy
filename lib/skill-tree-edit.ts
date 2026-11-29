@@ -278,12 +278,10 @@ function nodeSchema(depth: number): z.ZodType<SkillNode> {
       page: pageSchema.nullish(),
     })
     .transform((value) => {
-      const { hint, page, curriculum, ...rest } = value;
-      const node = omitBlank(rest) as SkillNode;
-      if (curriculum === null) node.curriculum = null;
-      if (hint) node.hint = hint;
-      if (page) node.page = page;
-      return node;
+      const fields = value as Record<string, unknown>;
+      return Object.fromEntries(
+        Object.entries(fields).filter(([key, field]) => key === "curriculum" || (field != null && field !== "")),
+      ) as SkillNode;
     });
 }
 
