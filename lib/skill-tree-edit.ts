@@ -12,8 +12,6 @@ import {
   type SkillCard,
   type SkillNode,
   type SkillPage,
-  type SkillPath,
-  type SkillPathEdge,
 } from "./skill-tree";
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -168,44 +166,6 @@ export function parentOptions(tree: SkillNode, id: string): { id: string; label:
   return options;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function exactKeys(value: Record<string, unknown>, keys: readonly string[]) {
-  const allowed = new Set(keys);
-  return Object.keys(value).every((key) => allowed.has(key));
-}
-
-function readString(value: unknown, max: number, required: boolean): string | undefined | null {
-  if (value == null) return required ? null : undefined;
-  if (typeof value !== "string") return null;
-  if (value.length === 0) return required ? null : undefined;
-  if (value.length > max) return null;
-  return value;
-}
-
-function readSlug(value: unknown): string[] | null {
-  if (!Array.isArray(value) || value.length > 4) return null;
-  const parts: string[] = [];
-  for (const part of value) {
-    if (typeof part !== "string" || part.length > 48 || !SLUG.test(part)) return null;
-    parts.push(part);
-  }
-  return parts;
-}
-
-function readStrings(value: unknown, itemMax: number, listMax: number): string[] | undefined | null {
-  if (value == null) return undefined;
-  if (!Array.isArray(value) || value.length > listMax) return null;
-  const items: string[] = [];
-  for (const item of value) {
-    if (typeof item !== "string" || item.length === 0 || item.length > itemMax) return null;
-    items.push(item);
-  }
-  return items;
-}
-
 const fits = (max: number) => (value: string) => value.length <= max;
 const requiredText = (max: number) => z.string().min(1).refine(fits(max));
 const optionalText = (max: number) => z.string().refine(fits(max)).nullish();
@@ -224,6 +184,8 @@ const cardSchema = z.strictObject({
 }).transform((value) => omitBlank(value) as SkillCard);
 
 const slugId = requiredText(64).regex(SLUG);
+const slugPart = z.string().refine(fits(48)).regex(SLUG);
+const slugParts = z.array(slugPart).max(4);
 
 function blockSchema(depth: number): z.ZodType<SkillBlock> {
   const nested: z.ZodType<SkillBlock> = depth >= 8 ? z.never() : z.lazy(() => blockSchema(depth + 1));
@@ -266,100 +228,63 @@ function blockSchema(depth: number): z.ZodType<SkillBlock> {
 
 const sectionSchema = blockSchema(0);
 
-function readPage(value: unknown): SkillPage | null | undefined {
-  if (value == null) return undefined;
-  if (!isRecord(value) || !exactKeys(value, ["eyebrow", "title", "blurb", "sections"])) return null;
-  const title = readString(value.title, 160, true);
-  const eyebrow = readString(value.eyebrow, 80, false);
-  const blurb = readString(value.blurb, 600, false);
-  if (!title || eyebrow === null || blurb === null) return null;
-  if (!Array.isArray(value.sections) || value.sections.length > 20) return null;
-  const sections = z.array(sectionSchema).safeParse(value.sections);
-  if (!sections.success) return null;
-  const page: SkillPage = { title, sections: sections.data };
-  if (eyebrow) page.eyebrow = eyebrow;
-  if (blurb) page.blurb = blurb;
-  return page;
-}
+const pageSchema = z
+  .strictObject({
+    title: requiredText(160),
+    sections: z.array(sectionSchema).max(20),
+    eyebrow: optionalText(80),
+    blurb: optionalText(600),
+  })
+  .transform((value) => omitBlank(value) as SkillPage);
 
-function readPath(value: unknown): SkillPath | null | undefined {
-  if (value == null) return undefined;
-  if (!isRecord(value) || !exactKeys(value, ["left", "right", "edges"])) return null;
-  const left = readStrings(value.left, 64, 12);
-  const right = readStrings(value.right, 64, 12);
-  if (!left || !right || left.length === 0 || right.length === 0) return null;
-  if (left.some((id) => !SLUG.test(id)) || right.some((id) => !SLUG.test(id))) return null;
-  if (!Array.isArray(value.edges) || value.edges.length > 24) return null;
-  const edges: SkillPathEdge[] = [];
-  for (const edge of value.edges) {
-    if (!isRecord(edge) || !exactKeys(edge, ["from", "to", "kind"])) return null;
-    const from = readString(edge.from, 64, true);
-    const to = readString(edge.to, 64, true);
-    if (!from || !to || !SLUG.test(from) || !SLUG.test(to)) return null;
-    if (edge.kind !== "branch" && edge.kind !== "across" && edge.kind !== "down" && edge.kind !== "join") return null;
-    edges.push({ from, to, kind: edge.kind });
-  }
-  return { left, right, edges };
-}
+const pathSchema = z.strictObject({
+  left: z.array(slugId).min(1).max(12),
+  right: z.array(slugId).min(1).max(12),
+  edges: z
+    .array(
+      z.strictObject({
+        from: slugId,
+        to: slugId,
+        kind: z.enum(["branch", "across", "down", "join"]),
+      }),
+    )
+    .max(24),
+});
 
-function readMapFlow(value: unknown): SkillNode["mapFlow"] | null | undefined {
-  if (value == null) return undefined;
-  if (!isRecord(value) || !exactKeys(value, ["left", "right", "hang"])) return null;
-  const left = readString(value.left, 64, true);
-  const right = readString(value.right, 64, true);
-  const hang = readString(value.hang, 64, false);
-  if (!left || !right || !SLUG.test(left) || !SLUG.test(right) || hang === null) return null;
-  if (hang && !SLUG.test(hang)) return null;
-  const flow: { left: string; right: string; hang?: string } = { left, right };
-  if (hang) flow.hang = hang;
-  return flow;
-}
+const mapFlowSchema = z
+  .strictObject({
+    left: slugId,
+    right: slugId,
+    hang: z.union([z.literal(""), slugId]).nullish(),
+  })
+  .transform((value) => omitBlank(value) as NonNullable<SkillNode["mapFlow"]>);
 
-type Budget = { nodes: number };
-
-function readNode(value: unknown, depth: number, isRoot: boolean, budget: Budget): SkillNode | null {
-  if (!isRecord(value) || depth > MAX_DEPTH) return null;
-  budget.nodes += 1;
-  if (budget.nodes > MAX_NODES) return null;
-  if (!exactKeys(value, ["id", "slug", "fromOverview", "crumb", "group", "card", "map", "mapFlow", "path", "curriculum", "hint", "page", "children"])) {
-    return null;
-  }
-  const id = readString(value.id, 64, true);
-  const crumb = readString(value.crumb, 120, true);
-  const group = readString(value.group, 40, false);
-  const hint = readString(value.hint, 240, false);
-  if (!id || !SLUG.test(id) || !crumb || group === null || hint === null) return null;
-  if (isRoot && id !== skillTree.id) return null;
-  const slug = readSlug(value.slug);
-  if (!slug) return null;
-  if (isRoot && slug.length !== 0) return null;
-  if (!isRoot && slug.length === 0) return null;
-  const fromOverview = value.fromOverview == null ? undefined : readSlug(value.fromOverview);
-  if (fromOverview === null || (fromOverview && fromOverview.length === 0)) return null;
-  const card = cardSchema.safeParse(value.card).data;
-  const map = value.map == null ? undefined : (cardSchema.safeParse(value.map).data ?? null);
-  const mapFlow = readMapFlow(value.mapFlow);
-  const path = readPath(value.path);
-  const page = readPage(value.page);
-  if (!card || map === null || mapFlow === null || path === null || page === null) return null;
-  if ("curriculum" in value && value.curriculum !== null) return null;
-  if (!Array.isArray(value.children) || value.children.length > 50) return null;
-  const children: SkillNode[] = [];
-  for (const child of value.children) {
-    const read = readNode(child, depth + 1, false, budget);
-    if (!read) return null;
-    children.push(read);
-  }
-  const node: SkillNode = { id, slug, crumb, card, children };
-  if (fromOverview) node.fromOverview = fromOverview;
-  if (group) node.group = group;
-  if (map) node.map = map;
-  if (mapFlow) node.mapFlow = mapFlow;
-  if (path) node.path = path;
-  if ("curriculum" in value) node.curriculum = null;
-  if (hint) node.hint = hint;
-  if (page) node.page = page;
-  return node;
+function nodeSchema(depth: number): z.ZodType<SkillNode> {
+  const child: z.ZodType<SkillNode> = depth >= MAX_DEPTH ? z.never() : z.lazy(() => nodeSchema(depth + 1));
+  return z
+    .strictObject({
+      id: slugId.refine((id) => depth > 0 || id === skillTree.id),
+      slug: slugParts.refine((parts) => (depth === 0 ? parts.length === 0 : parts.length > 0)),
+      crumb: requiredText(120),
+      card: cardSchema,
+      children: z.array(child).max(50),
+      fromOverview: slugParts.refine((parts) => parts.length > 0).nullish(),
+      group: optionalText(40),
+      map: cardSchema.nullish(),
+      mapFlow: mapFlowSchema.nullish(),
+      path: pathSchema.nullish(),
+      curriculum: z.null().exactOptional(),
+      hint: optionalText(240),
+      page: pageSchema.nullish(),
+    })
+    .transform((value) => {
+      const { hint, page, curriculum, ...rest } = value;
+      const node = omitBlank(rest) as SkillNode;
+      if (curriculum === null) node.curriculum = null;
+      if (hint) node.hint = hint;
+      if (page) node.page = page;
+      return node;
+    });
 }
 
 function slugConflict(left: readonly string[], right: readonly string[]) {
@@ -430,10 +355,10 @@ export function structureProblem(tree: SkillNode): SkillTreeEditReason | null {
 
 export function parseSkillTree(input: unknown): SkillNode | null {
   const value = typeof input === "string" ? parseJson(input) : input;
-  const tree = readNode(value, 0, true, { nodes: 0 });
-  if (!tree) return null;
-  if (structureProblem(tree)) return null;
-  return tree;
+  const parsed = nodeSchema(0).safeParse(value);
+  if (!parsed.success) return null;
+  if (structureProblem(parsed.data)) return null;
+  return parsed.data;
 }
 
 function parseJson(input: string): unknown {

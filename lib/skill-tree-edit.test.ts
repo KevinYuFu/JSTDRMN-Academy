@@ -192,6 +192,127 @@ describe("skill tree document", () => {
       }),
     );
   });
+
+  for (const { name, edit } of documentRejections()) {
+    it(name, () => {
+      const copy = structuredClone(skillTree) as SkillNode;
+      edit(copy);
+      assert.equal(parseSkillTree(copy), null);
+    });
+  }
+
+  it("rejects a crumb over 120 UTF-16 units", () => {
+    const crumb = `${"a".repeat(119)}😀`;
+    assert.equal(crumb.length, 121);
+    assert.equal([...crumb].length, 120);
+    const copy = structuredClone(skillTree) as SkillNode;
+    mustNode(copy, "dj").crumb = crumb;
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("rejects a hint over 240 UTF-16 units", () => {
+    const hint = `${"a".repeat(239)}😀`;
+    assert.equal(hint.length, 241);
+    assert.equal([...hint].length, 240);
+    const copy = structuredClone(skillTree) as SkillNode;
+    mustNode(copy, "overview").hint = hint;
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("rejects a page title over 160 UTF-16 units", () => {
+    const title = `${"a".repeat(159)}😀`;
+    assert.equal(title.length, 161);
+    assert.equal([...title].length, 160);
+    const copy = structuredClone(skillTree) as SkillNode;
+    const page = mustNode(copy, "dj").page;
+    if (!page) throw new Error("dj page missing");
+    page.title = title;
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("rejects an eyebrow over 80 UTF-16 units", () => {
+    const eyebrow = `${"a".repeat(79)}😀`;
+    assert.equal(eyebrow.length, 81);
+    assert.equal([...eyebrow].length, 80);
+    const copy = structuredClone(skillTree) as SkillNode;
+    const page = mustNode(copy, "dj").page;
+    if (!page) throw new Error("dj page missing");
+    page.eyebrow = eyebrow;
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("rejects a panel item over 200 UTF-16 units", () => {
+    const item = `${"a".repeat(199)}😀`;
+    assert.equal(item.length, 201);
+    assert.equal([...item].length, 200);
+    assert.equal(parseSkillTree(withSections([{ type: "panel", title: "List", items: [item] }])), null);
+  });
+
+  it("keeps curriculum null and omits a missing curriculum", () => {
+    const parsed = parseSkillTree(skillTree);
+    assert.ok(parsed);
+    const bootcamp = findNode("dj-bootcamp", parsed);
+    assert.ok(bootcamp);
+    assert.equal(bootcamp.curriculum, null);
+    assert.equal(Object.hasOwn(parsed, "curriculum"), false);
+    const dj = findNode("dj", parsed);
+    assert.ok(dj);
+    assert.equal(Object.hasOwn(dj, "curriculum"), false);
+  });
+
+  it("drops a blank eyebrow and blurb", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    const page = mustNode(copy, "dj").page as { eyebrow?: unknown; blurb?: unknown; title: string };
+    page.eyebrow = "";
+    page.blurb = null;
+    const parsed = parseSkillTree(copy);
+    assert.ok(parsed);
+    const parsedPage = findNode("dj", parsed)?.page;
+    assert.ok(parsedPage);
+    assert.equal(Object.hasOwn(parsedPage, "eyebrow"), false);
+    assert.equal(Object.hasOwn(parsedPage, "blurb"), false);
+    assert.equal(parsedPage.title, "Introduction to Music and EDM");
+  });
+
+  it("drops a blank map flow hang", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    (mustNode(copy, "dj") as { mapFlow: unknown }).mapFlow = { hang: "", right: "b", left: "a" };
+    const parsed = parseSkillTree(copy);
+    assert.ok(parsed);
+    assert.equal(JSON.stringify(findNode("dj", parsed)?.mapFlow), JSON.stringify({ left: "a", right: "b" }));
+  });
+
+  it("keeps node, page, path, and map flow key order", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    const dj = mustNode(copy, "dj");
+    dj.children = dj.children.map((child) => (child.id === "track-finisher" ? (scrambledNode as SkillNode) : child));
+    const parsed = parseSkillTree(copy);
+    assert.ok(parsed);
+    assert.equal(JSON.stringify(findNode("track-finisher", parsed)), JSON.stringify(orderedNode));
+  });
+
+  it("accepts a 12-level document and rejects 13", () => {
+    assert.ok(parseSkillTree(deepDocument(12)));
+    assert.equal(parseSkillTree(deepDocument(13)), null);
+  });
+
+  it("returns null for a 2000-level document", () => {
+    let parsed: SkillNode | null = null;
+    assert.doesNotThrow(() => {
+      parsed = parseSkillTree(deepDocument(2000));
+    });
+    assert.equal(parsed, null);
+  });
+
+  it("rejects a tree with 401 nodes", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    copy.children = Array.from({ length: 50 }, (_, index) => {
+      const child = leaf(`branch-${index}`);
+      child.children = Array.from({ length: 7 }, (_, childIndex) => leaf(`branch-${index}-${childIndex}`));
+      return child;
+    });
+    assert.equal(parseSkillTree(copy), null);
+  });
 });
 
 function withSections(sections: unknown, copy = structuredClone(skillTree) as SkillNode) {
@@ -206,6 +327,300 @@ function nestedGroups(levels: number, innermost: unknown) {
   for (let level = 0; level < levels; level += 1) block = { type: "group", sections: [block] };
   return block;
 }
+
+function mustNode(copy: SkillNode, id: string) {
+  const node = findNode(id, copy);
+  if (!node) throw new Error(`${id} missing`);
+  return node;
+}
+
+function leaf(id: string): SkillNode {
+  return { id, slug: [id], crumb: id, card: { title: id }, children: [] };
+}
+
+function deepDocument(levels: number) {
+  let node = leaf("n0");
+  for (let level = 1; level < levels - 1; level += 1) {
+    const parent = leaf(`n${level}`);
+    parent.children = [node];
+    node = parent;
+  }
+  const copy = structuredClone(skillTree) as SkillNode;
+  copy.children = [node];
+  return copy;
+}
+
+function documentRejections(): { name: string; edit: (copy: SkillNode) => void }[] {
+  return [
+    { name: "rejects an unknown key on a node", edit: (copy) => { (mustNode(copy, "dj") as { extra?: boolean }).extra = true; } },
+    { name: "rejects a non-slug id", edit: (copy) => { mustNode(copy, "community").id = "Community"; } },
+    { name: "rejects an id over 64 characters", edit: (copy) => { mustNode(copy, "community").id = "a".repeat(65); } },
+    { name: "rejects a root id other than the built-in id", edit: (copy) => { copy.id = "home"; } },
+    { name: "rejects a root with a non-empty slug", edit: (copy) => { copy.slug = ["overview"]; } },
+    { name: "rejects a child with an empty slug", edit: (copy) => { mustNode(copy, "community").slug = []; } },
+    { name: "rejects a slug with 5 parts", edit: (copy) => { mustNode(copy, "community").slug = ["a", "b", "c", "d", "e"]; } },
+    { name: "rejects a slug part over 48 characters", edit: (copy) => { mustNode(copy, "community").slug = ["a".repeat(49)]; } },
+    { name: "rejects a slug part that is not a slug", edit: (copy) => { mustNode(copy, "community").slug = ["Not-A-Slug"]; } },
+    {
+      name: "rejects an empty fromOverview",
+      edit: (copy) => {
+        copy.children = [];
+        copy.fromOverview = [];
+      },
+    },
+    { name: "rejects an empty crumb", edit: (copy) => { mustNode(copy, "dj").crumb = ""; } },
+    { name: "rejects a group over 40 characters", edit: (copy) => { mustNode(copy, "dj").group = "a".repeat(41); } },
+    {
+      name: "rejects a curriculum that is not null",
+      edit: (copy) => {
+        (mustNode(copy, "dj") as { curriculum: unknown }).curriculum = "x";
+      },
+    },
+    {
+      name: "rejects an explicit undefined curriculum",
+      edit: (copy) => {
+        (mustNode(copy, "dj") as { curriculum: unknown }).curriculum = undefined;
+      },
+    },
+    {
+      name: "rejects a node with 51 children",
+      edit: (copy) => {
+        copy.children = Array.from({ length: 51 }, (_, index) => leaf(`kid-${index}`));
+      },
+    },
+    {
+      name: "rejects an unknown key on a page",
+      edit: (copy) => {
+        (mustNode(copy, "dj").page as { extra?: boolean }).extra = true;
+      },
+    },
+    {
+      name: "rejects an empty page title",
+      edit: (copy) => {
+        const page = mustNode(copy, "dj").page;
+        if (!page) throw new Error("dj page missing");
+        page.title = "";
+      },
+    },
+    {
+      name: "rejects a blurb over 600 characters",
+      edit: (copy) => {
+        const page = mustNode(copy, "dj").page;
+        if (!page) throw new Error("dj page missing");
+        page.blurb = "a".repeat(601);
+      },
+    },
+    {
+      name: "rejects a page with 21 sections",
+      edit: (copy) => {
+        withSections(Array.from({ length: 21 }, () => ({ type: "note", strong: "Note", text: "Body" })), copy);
+      },
+    },
+    {
+      name: "rejects an unknown key on a path",
+      edit: (copy) => {
+        (mustNode(copy, "dj").path as { extra?: boolean }).extra = true;
+      },
+    },
+    {
+      name: "rejects an unknown key on a path edge",
+      edit: (copy) => {
+        const edge = mustNode(copy, "dj").path?.edges[0];
+        if (!edge) throw new Error("edge missing");
+        (edge as { extra?: boolean }).extra = true;
+      },
+    },
+    {
+      name: "rejects an empty path left",
+      edit: (copy) => {
+        const path = mustNode(copy, "dj").path;
+        if (!path) throw new Error("path missing");
+        path.left = [];
+      },
+    },
+    {
+      name: "rejects an empty path right",
+      edit: (copy) => {
+        const path = mustNode(copy, "dj").path;
+        if (!path) throw new Error("path missing");
+        path.right = [];
+      },
+    },
+    {
+      name: "rejects a path left with 13 ids",
+      edit: (copy) => {
+        const path = mustNode(copy, "dj").path;
+        if (!path) throw new Error("path missing");
+        path.left = Array.from({ length: 13 }, (_, index) => `lane-${index}`);
+      },
+    },
+    {
+      name: "rejects a path right with 13 ids",
+      edit: (copy) => {
+        const path = mustNode(copy, "dj").path;
+        if (!path) throw new Error("path missing");
+        path.right = Array.from({ length: 13 }, (_, index) => `lane-${index}`);
+      },
+    },
+    {
+      name: "rejects a path id that is not a slug",
+      edit: (copy) => {
+        const path = mustNode(copy, "dj").path;
+        if (!path) throw new Error("path missing");
+        path.left = ["Not-A-Slug", "intermediate-dj", "dj-retreat"];
+      },
+    },
+    {
+      name: "rejects a path with 25 edges",
+      edit: (copy) => {
+        const path = mustNode(copy, "dj").path;
+        if (!path) throw new Error("path missing");
+        path.edges = Array.from({ length: 25 }, () => ({ from: "dj", to: "mashup", kind: "down" as const }));
+      },
+    },
+    {
+      name: "rejects a path edge from that is not a slug",
+      edit: (copy) => {
+        const edge = mustNode(copy, "dj").path?.edges[0];
+        if (!edge) throw new Error("edge missing");
+        edge.from = "Not-A-Slug";
+      },
+    },
+    {
+      name: "rejects a path edge to that is not a slug",
+      edit: (copy) => {
+        const edge = mustNode(copy, "dj").path?.edges[0];
+        if (!edge) throw new Error("edge missing");
+        edge.to = "Not-A-Slug";
+      },
+    },
+    {
+      name: "rejects a bad path edge kind",
+      edit: (copy) => {
+        const edge = mustNode(copy, "dj").path?.edges[0];
+        if (!edge) throw new Error("edge missing");
+        (edge as { kind: string }).kind = "side";
+      },
+    },
+    {
+      name: "rejects an unknown key on a map flow",
+      edit: (copy) => {
+        (mustNode(copy, "dj") as { mapFlow: unknown }).mapFlow = { left: "a", right: "b", extra: true };
+      },
+    },
+    {
+      name: "rejects a map flow with no left",
+      edit: (copy) => {
+        (mustNode(copy, "dj") as { mapFlow: unknown }).mapFlow = { right: "b" };
+      },
+    },
+    {
+      name: "rejects a map flow left that is not a slug",
+      edit: (copy) => {
+        (mustNode(copy, "dj") as { mapFlow: unknown }).mapFlow = { left: "Left", right: "b" };
+      },
+    },
+    {
+      name: "rejects a map flow with no right",
+      edit: (copy) => {
+        (mustNode(copy, "dj") as { mapFlow: unknown }).mapFlow = { left: "a" };
+      },
+    },
+    {
+      name: "rejects a map flow right that is not a slug",
+      edit: (copy) => {
+        (mustNode(copy, "dj") as { mapFlow: unknown }).mapFlow = { left: "a", right: "Right" };
+      },
+    },
+    {
+      name: "rejects a map flow hang that is not a slug",
+      edit: (copy) => {
+        (mustNode(copy, "dj") as { mapFlow: unknown }).mapFlow = { left: "a", right: "b", hang: "Not-A-Slug" };
+      },
+    },
+    { name: "rejects an empty panel item", edit: (copy) => { withSections([{ type: "panel", title: "List", items: [""] }], copy); } },
+    {
+      name: "rejects a panel with 41 items",
+      edit: (copy) => {
+        withSections([{ type: "panel", title: "List", items: Array.from({ length: 41 }, (_, index) => `item-${index}`) }], copy);
+      },
+    },
+    {
+      name: "rejects an unknown key on a note",
+      edit: (copy) => {
+        withSections([{ type: "note", strong: "Note", text: "Body", extra: true }], copy);
+      },
+    },
+    {
+      name: "rejects an unknown key on a panel",
+      edit: (copy) => {
+        withSections([{ type: "panel", title: "List", extra: true }], copy);
+      },
+    },
+    {
+      name: "rejects an unknown key on a chip",
+      edit: (copy) => {
+        withSections([{ type: "chips", title: "Focus", chips: [{ label: "One", extra: true }] }], copy);
+      },
+    },
+    {
+      name: "rejects a group with 21 sections",
+      edit: (copy) => {
+        withSections(
+          [{ type: "group", sections: Array.from({ length: 21 }, () => ({ type: "note", strong: "Note", text: "Body" })) }],
+          copy,
+        );
+      },
+    },
+    {
+      name: "rejects a chips block with 41 chips",
+      edit: (copy) => {
+        withSections(
+          [{ type: "chips", title: "Focus", chips: Array.from({ length: 41 }, (_, index) => ({ label: `chip-${index}` })) }],
+          copy,
+        );
+      },
+    },
+    {
+      name: "rejects a cards count that is not skill or topic",
+      edit: (copy) => {
+        withSections([{ type: "cards", layout: "stack", count: "lesson" }], copy);
+      },
+    },
+  ];
+}
+
+const scrambledNode = {
+  page: { blurb: "A short blurb", eyebrow: "Eye", sections: [{ type: "flow" }], title: "Page title" },
+  hint: "A hint",
+  curriculum: null,
+  path: { edges: [{ kind: "across", to: "right-node", from: "left-node" }], right: ["right-node"], left: ["left-node"] },
+  mapFlow: { hang: "hang-node", right: "right-node", left: "left-node" },
+  map: { label: "Map label", title: "Map title" },
+  group: "course",
+  fromOverview: ["shortcut"],
+  children: [],
+  card: { title: "Card title" },
+  crumb: "Crumb",
+  slug: ["track-finisher"],
+  id: "track-finisher",
+};
+
+const orderedNode = {
+  id: "track-finisher",
+  slug: ["track-finisher"],
+  crumb: "Crumb",
+  card: { title: "Card title" },
+  children: [],
+  fromOverview: ["shortcut"],
+  group: "course",
+  map: { title: "Map title", label: "Map label" },
+  mapFlow: { left: "left-node", right: "right-node", hang: "hang-node" },
+  path: { left: ["left-node"], right: ["right-node"], edges: [{ from: "left-node", to: "right-node", kind: "across" }] },
+  curriculum: null,
+  hint: "A hint",
+  page: { title: "Page title", sections: [{ type: "flow" }], eyebrow: "Eye", blurb: "A short blurb" },
+};
 
 describe("skill tree edits", () => {
   it("lets a Lead edit and blocks everyone else", () => {
