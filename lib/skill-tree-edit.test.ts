@@ -49,7 +49,149 @@ describe("skill tree document", () => {
     copy.children = [...copy.children, copy.children[0] as SkillNode];
     assert.equal(parseSkillTree(copy), null);
   });
+
+  it("rejects an unknown key on a card", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    (copy as { card: unknown }).card = { ...copy.card, extra: "no" };
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("rejects an unknown key on a block", () => {
+    assert.equal(parseSkillTree(withSections([{ type: "flow", extra: true }])), null);
+  });
+
+  it("rejects a card title over 160 characters", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    const title = `${"a".repeat(159)}😀`;
+    assert.equal(title.length, 161);
+    (copy as { card: unknown }).card = { title };
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("rejects a note with empty text", () => {
+    assert.equal(parseSkillTree(withSections([{ type: "note", strong: "Note", text: "" }])), null);
+  });
+
+  it("rejects a bad width", () => {
+    assert.equal(parseSkillTree(withSections([{ type: "chips", title: "Focus", chips: [], width: "wide" }])), null);
+  });
+
+  it("rejects a bad cards layout", () => {
+    assert.equal(parseSkillTree(withSections([{ type: "cards", layout: "row" }])), null);
+  });
+
+  it("rejects a cards id that is not a slug", () => {
+    assert.equal(parseSkillTree(withSections([{ type: "cards", layout: "stack", ids: ["Not-A-Slug"] }])), null);
+  });
+
+  it("rejects an unknown block type", () => {
+    assert.equal(parseSkillTree(withSections([{ type: "widget" }])), null);
+  });
+
+  it("rejects groups nested 9 deep and keeps 8 deep", () => {
+    const note = { type: "note", strong: "Deep", text: "Still here" };
+    assert.equal(parseSkillTree(withSections([nestedGroups(9, note)])), null);
+    assert.ok(parseSkillTree(withSections([nestedGroups(8, note)])));
+    assert.ok(parseSkillTree(withSections([nestedGroups(8, { type: "group", sections: [] })])));
+  });
+
+  it("drops blank optional card and chip fields", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    (copy as { card: unknown }).card = { title: "Overview", sub: "", foot: null, accent: null, label: "" };
+    const parsed = parseSkillTree(
+      withSections(
+        [
+          { type: "chips", title: "Focus", chips: [{ label: "One", hot: null }, { label: "Two", hot: false }], sub: "" },
+          { type: "panel", title: "List", items: [] },
+        ],
+        copy,
+      ),
+    );
+    assert.ok(parsed);
+    assert.equal(Object.hasOwn(parsed.card, "sub"), false);
+    assert.equal(Object.hasOwn(parsed.card, "foot"), false);
+    assert.equal(Object.hasOwn(parsed.card, "accent"), false);
+    assert.equal(Object.hasOwn(parsed.card, "label"), false);
+    assert.equal(parsed.card.title, "Overview");
+    const chips = findNode("dj", parsed)?.page?.sections[0];
+    const panel = findNode("dj", parsed)?.page?.sections[1];
+    assert.equal(chips?.type, "chips");
+    if (chips?.type !== "chips") return;
+    assert.equal(Object.hasOwn(chips, "sub"), false);
+    assert.equal(Object.hasOwn(chips.chips[0] ?? {}, "hot"), false);
+    assert.equal(chips.chips[0]?.label, "One");
+    assert.equal(chips.chips[1]?.hot, false);
+    assert.equal(panel?.type, "panel");
+    if (panel?.type !== "panel") return;
+    assert.deepEqual(panel.items, []);
+  });
+
+  it("keeps chips and cards key order", () => {
+    const parsed = parseSkillTree(
+      withSections([
+        {
+          width: "core",
+          accent: false,
+          foot: "Foot",
+          sub: "Sub",
+          chips: [{ hot: true, label: "Hot" }],
+          title: "Chips",
+          type: "chips",
+        },
+        {
+          width: "hub",
+          foot: "Open",
+          count: "skill",
+          group: "course",
+          ids: ["intro"],
+          label: "Lanes",
+          layout: "grid-3",
+          type: "cards",
+        },
+      ]),
+    );
+    assert.ok(parsed);
+    const sections = findNode("dj", parsed)?.page?.sections;
+    assert.equal(
+      JSON.stringify(sections?.[0]),
+      JSON.stringify({
+        type: "chips",
+        title: "Chips",
+        chips: [{ label: "Hot", hot: true }],
+        sub: "Sub",
+        foot: "Foot",
+        accent: false,
+        width: "core",
+      }),
+    );
+    assert.equal(
+      JSON.stringify(sections?.[1]),
+      JSON.stringify({
+        type: "cards",
+        layout: "grid-3",
+        label: "Lanes",
+        ids: ["intro"],
+        group: "course",
+        count: "skill",
+        foot: "Open",
+        width: "hub",
+      }),
+    );
+  });
 });
+
+function withSections(sections: unknown, copy = structuredClone(skillTree) as SkillNode) {
+  const dj = findNode("dj", copy);
+  if (!dj?.page) throw new Error("dj page is missing");
+  (dj.page as { sections: unknown }).sections = sections;
+  return copy;
+}
+
+function nestedGroups(levels: number, innermost: unknown) {
+  let block = innermost;
+  for (let level = 0; level < levels; level += 1) block = { type: "group", sections: [block] };
+  return block;
+}
 
 describe("skill tree edits", () => {
   it("lets a Lead edit and blocks everyone else", () => {

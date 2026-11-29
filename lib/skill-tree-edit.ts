@@ -4,18 +4,14 @@
  * A change is kept only when the whole tree still matches that shape.
  */
 
+import { z } from "zod";
 import {
   findNode,
   skillTree,
   type SkillBlock,
   type SkillCard,
-  type SkillCardsBlock,
-  type SkillChipBlock,
-  type SkillGroupBlock,
   type SkillNode,
-  type SkillNoteBlock,
   type SkillPage,
-  type SkillPanelBlock,
   type SkillPath,
   type SkillPathEdge,
 } from "./skill-tree";
@@ -189,12 +185,6 @@ function readString(value: unknown, max: number, required: boolean): string | un
   return value;
 }
 
-function readBool(value: unknown): boolean | undefined | null {
-  if (value == null) return undefined;
-  if (typeof value !== "boolean") return null;
-  return value;
-}
-
 function readSlug(value: unknown): string[] | null {
   if (!Array.isArray(value) || value.length > 4) return null;
   const parts: string[] = [];
@@ -216,120 +206,74 @@ function readStrings(value: unknown, itemMax: number, listMax: number): string[]
   return items;
 }
 
-function readWidth(value: unknown): "narrow" | "core" | "hub" | undefined | null {
-  if (value == null) return undefined;
-  if (value === "narrow" || value === "core" || value === "hub") return value;
-  return null;
+const fits = (max: number) => (value: string) => value.length <= max;
+const requiredText = (max: number) => z.string().min(1).refine(fits(max));
+const optionalText = (max: number) => z.string().refine(fits(max)).nullish();
+const optionalBool = z.boolean().nullish();
+const widthValue = z.enum(["narrow", "core", "hub"]).nullish();
+
+function omitBlank(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(omitBlank);
+  if (!isRecord(value)) return value;
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(value)) {
+    const item = value[key];
+    if (item == null || item === "") continue;
+    out[key] = omitBlank(item);
+  }
+  return out;
 }
 
-function readCard(value: unknown): SkillCard | null {
-  if (!isRecord(value) || !exactKeys(value, ["title", "sub", "foot", "accent", "label"])) return null;
-  const title = readString(value.title, 160, true);
-  const sub = readString(value.sub, 400, false);
-  const foot = readString(value.foot, 160, false);
-  const accent = readBool(value.accent);
-  const label = readString(value.label, 160, false);
-  if (!title || sub === null || foot === null || accent === null || label === null) return null;
-  const card: SkillCard = { title };
-  if (sub) card.sub = sub;
-  if (foot) card.foot = foot;
-  if (typeof accent === "boolean") card.accent = accent;
-  if (label) card.label = label;
-  return card;
+const cardSchema = z.strictObject({
+  title: requiredText(160),
+  sub: optionalText(400),
+  foot: optionalText(160),
+  accent: optionalBool,
+  label: optionalText(160),
+}).transform((value) => omitBlank(value) as SkillCard);
+
+const slugId = requiredText(64).regex(SLUG);
+
+function blockSchema(depth: number): z.ZodType<SkillBlock> {
+  const nested: z.ZodType<SkillBlock> = depth >= 8 ? z.never() : z.lazy(() => blockSchema(depth + 1));
+  const sections = z.array(nested).max(20);
+  return z
+    .discriminatedUnion("type", [
+      z.strictObject({
+        type: z.literal("panel"),
+        title: requiredText(160),
+        sub: optionalText(600),
+        foot: optionalText(160),
+        accent: optionalBool,
+        items: z.array(requiredText(200)).max(40).nullish(),
+      }),
+      z.strictObject({ type: z.literal("note"), strong: requiredText(200), text: requiredText(600) }),
+      z.strictObject({
+        type: z.literal("chips"),
+        title: requiredText(160),
+        chips: z.array(z.strictObject({ label: requiredText(80), hot: optionalBool })).max(40),
+        sub: optionalText(400),
+        foot: optionalText(160),
+        accent: optionalBool,
+        width: widthValue,
+      }),
+      z.strictObject({
+        type: z.literal("cards"),
+        layout: z.enum(["stack", "grid", "grid-3"]),
+        label: optionalText(200),
+        ids: z.array(slugId).max(40).nullish(),
+        group: optionalText(40),
+        count: z.enum(["skill", "topic"]).nullish(),
+        foot: optionalText(160),
+        width: widthValue,
+      }),
+      z.strictObject({ type: z.literal("flow") }),
+      z.strictObject({ type: z.literal("group"), sections, label: optionalText(200), width: widthValue }),
+    ])
+    .transform((value) => omitBlank(value) as SkillBlock);
 }
 
-function readBlock(value: unknown, depth: number): SkillBlock | null {
-  if (!isRecord(value) || depth > 8 || typeof value.type !== "string") return null;
-  if (value.type === "panel") {
-    if (!exactKeys(value, ["type", "title", "sub", "foot", "accent", "items"])) return null;
-    const title = readString(value.title, 160, true);
-    const sub = readString(value.sub, 600, false);
-    const foot = readString(value.foot, 160, false);
-    const accent = readBool(value.accent);
-    const items = readStrings(value.items, 200, 40);
-    if (!title || sub === null || foot === null || accent === null || items === null) return null;
-    const block: SkillPanelBlock = { type: "panel", title };
-    if (sub) block.sub = sub;
-    if (foot) block.foot = foot;
-    if (typeof accent === "boolean") block.accent = accent;
-    if (items) block.items = items;
-    return block;
-  }
-  if (value.type === "note") {
-    if (!exactKeys(value, ["type", "strong", "text"])) return null;
-    const strong = readString(value.strong, 200, true);
-    const text = readString(value.text, 600, true);
-    if (!strong || !text) return null;
-    const block: SkillNoteBlock = { type: "note", strong, text };
-    return block;
-  }
-  if (value.type === "chips") {
-    if (!exactKeys(value, ["type", "title", "sub", "foot", "accent", "width", "chips"])) return null;
-    const title = readString(value.title, 160, true);
-    const sub = readString(value.sub, 400, false);
-    const foot = readString(value.foot, 160, false);
-    const accent = readBool(value.accent);
-    const width = readWidth(value.width);
-    if (!title || sub === null || foot === null || accent === null || width === null) return null;
-    if (!Array.isArray(value.chips) || value.chips.length > 40) return null;
-    const chips: SkillChipBlock["chips"][number][] = [];
-    for (const chip of value.chips) {
-      if (!isRecord(chip) || !exactKeys(chip, ["label", "hot"])) return null;
-      const chipLabel = readString(chip.label, 80, true);
-      const hot = readBool(chip.hot);
-      if (!chipLabel || hot === null) return null;
-      chips.push(typeof hot === "boolean" ? { label: chipLabel, hot } : { label: chipLabel });
-    }
-    const block: SkillChipBlock = { type: "chips", title, chips };
-    if (sub) block.sub = sub;
-    if (foot) block.foot = foot;
-    if (typeof accent === "boolean") block.accent = accent;
-    if (width) block.width = width;
-    return block;
-  }
-  if (value.type === "cards") {
-    if (!exactKeys(value, ["type", "label", "layout", "ids", "group", "count", "foot", "width"])) return null;
-    const label = readString(value.label, 200, false);
-    const foot = readString(value.foot, 160, false);
-    const group = readString(value.group, 40, false);
-    const width = readWidth(value.width);
-    const ids = readStrings(value.ids, 64, 40);
-    if (label === null || foot === null || group === null || width === null || ids === null) return null;
-    if (value.layout !== "stack" && value.layout !== "grid" && value.layout !== "grid-3") return null;
-    if (value.count != null && value.count !== "skill" && value.count !== "topic") return null;
-    if (ids && ids.some((id) => !SLUG.test(id))) return null;
-    const block: SkillCardsBlock = { type: "cards", layout: value.layout };
-    if (label) block.label = label;
-    if (ids) block.ids = ids;
-    if (group) block.group = group;
-    if (value.count === "skill" || value.count === "topic") block.count = value.count;
-    if (foot) block.foot = foot;
-    if (width) block.width = width;
-    return block;
-  }
-  if (value.type === "flow") {
-    if (!exactKeys(value, ["type"])) return null;
-    return { type: "flow" };
-  }
-  if (value.type === "group") {
-    if (!exactKeys(value, ["type", "label", "width", "sections"])) return null;
-    const label = readString(value.label, 200, false);
-    const width = readWidth(value.width);
-    if (label === null || width === null) return null;
-    if (!Array.isArray(value.sections) || value.sections.length > 20) return null;
-    const sections: SkillBlock[] = [];
-    for (const section of value.sections) {
-      const block = readBlock(section, depth + 1);
-      if (!block) return null;
-      sections.push(block);
-    }
-    const block: SkillGroupBlock = { type: "group", sections };
-    if (label) block.label = label;
-    if (width) block.width = width;
-    return block;
-  }
-  return null;
-}
+const sectionSchema = blockSchema(0);
 
 function readPage(value: unknown): SkillPage | null | undefined {
   if (value == null) return undefined;
@@ -339,13 +283,9 @@ function readPage(value: unknown): SkillPage | null | undefined {
   const blurb = readString(value.blurb, 600, false);
   if (!title || eyebrow === null || blurb === null) return null;
   if (!Array.isArray(value.sections) || value.sections.length > 20) return null;
-  const sections: SkillBlock[] = [];
-  for (const section of value.sections) {
-    const block = readBlock(section, 0);
-    if (!block) return null;
-    sections.push(block);
-  }
-  const page: SkillPage = { title, sections };
+  const sections = z.array(sectionSchema).safeParse(value.sections);
+  if (!sections.success) return null;
+  const page: SkillPage = { title, sections: sections.data };
   if (eyebrow) page.eyebrow = eyebrow;
   if (blurb) page.blurb = blurb;
   return page;
@@ -405,8 +345,8 @@ function readNode(value: unknown, depth: number, isRoot: boolean, budget: Budget
   if (!isRoot && slug.length === 0) return null;
   const fromOverview = value.fromOverview == null ? undefined : readSlug(value.fromOverview);
   if (fromOverview === null || (fromOverview && fromOverview.length === 0)) return null;
-  const card = readCard(value.card);
-  const map = value.map == null ? undefined : readCard(value.map);
+  const card = cardSchema.safeParse(value.card).data;
+  const map = value.map == null ? undefined : (cardSchema.safeParse(value.map).data ?? null);
   const mapFlow = readMapFlow(value.mapFlow);
   const path = readPath(value.path);
   const page = readPage(value.page);
