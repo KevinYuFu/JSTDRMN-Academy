@@ -68,6 +68,20 @@ describe("skill tree document", () => {
     assert.equal(parseSkillTree(copy), null);
   });
 
+  it("rejects an optional card line over 400 characters", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    const sub = `${"a".repeat(399)}😀`;
+    assert.equal(sub.length, 401);
+    (copy as { card: unknown }).card = { title: "Overview", sub };
+    assert.equal(parseSkillTree(copy), null);
+  });
+
+  it("rejects a node whose map card is invalid", () => {
+    const copy = structuredClone(skillTree) as SkillNode;
+    (copy as { map: unknown }).map = { title: "" };
+    assert.equal(parseSkillTree(copy), null);
+  });
+
   it("rejects a note with empty text", () => {
     assert.equal(parseSkillTree(withSections([{ type: "note", strong: "Note", text: "" }])), null);
   });
