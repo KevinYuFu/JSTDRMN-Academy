@@ -212,17 +212,8 @@ const optionalText = (max: number) => z.string().refine(fits(max)).nullish();
 const optionalBool = z.boolean().nullish();
 const widthValue = z.enum(["narrow", "core", "hub"]).nullish();
 
-function omitBlank(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(omitBlank);
-  if (!isRecord(value)) return value;
-  const out: Record<string, unknown> = {};
-  for (const key of Object.keys(value)) {
-    const item = value[key];
-    if (item == null || item === "") continue;
-    out[key] = omitBlank(item);
-  }
-  return out;
-}
+const omitBlank = (value: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(value).filter(([, field]) => field != null && field !== ""));
 
 const cardSchema = z.strictObject({
   title: requiredText(160),
@@ -251,7 +242,7 @@ function blockSchema(depth: number): z.ZodType<SkillBlock> {
       z.strictObject({
         type: z.literal("chips"),
         title: requiredText(160),
-        chips: z.array(z.strictObject({ label: requiredText(80), hot: optionalBool })).max(40),
+        chips: z.array(z.strictObject({ label: requiredText(80), hot: optionalBool }).transform(omitBlank)).max(40),
         sub: optionalText(400),
         foot: optionalText(160),
         accent: optionalBool,
