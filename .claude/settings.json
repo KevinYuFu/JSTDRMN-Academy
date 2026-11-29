@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "nextjs": {
+      "source": { "source": "github", "repo": "vercel/next.js" }
+    }
+  },
+  "enabledPlugins": {
+    "nextjs@nextjs": true,
+    "stripe@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": true
+  }
+}
