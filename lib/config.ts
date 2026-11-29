@@ -1,24 +1,19 @@
-function intEnv(name: string, fallback: number | null): number | null {
-  const raw = process.env[name];
-  if (raw === undefined || raw.trim() === "") return fallback;
-  const value = Number(raw);
-  return Number.isFinite(value) ? Math.round(value) : fallback;
-}
+import { env } from "./env";
 
 /** Headliner stays null until Yu sets HEADLINER_PRICE_CENTS. Other programs store priceCents on the course row. */
 export const prices = {
   currency: "cad" as const,
-  headlinerMonthlyCents: intEnv("HEADLINER_PRICE_CENTS", null),
+  headlinerMonthlyCents: env().HEADLINER_PRICE_CENTS,
 };
 
-export const appUrl = process.env.APP_URL || "http://127.0.0.1:43123";
+export const appUrl = env().APP_URL || "http://127.0.0.1:43123";
 
 /** Bootcamp apply URLs on the HubSpot marketing site. The academy menu does not use these. */
 export const hubspotLinks = {
   site: "https://www.jstdrmn.com",
-  dj: process.env.HUBSPOT_DJ_BOOTCAMP_URL || "https://www.jstdrmn.com/bootcamp",
-  production: process.env.HUBSPOT_PRODUCTION_BOOTCAMP_URL || "https://www.jstdrmn.com/bootcamp",
-  mashup: process.env.HUBSPOT_MASHUP_BOOTCAMP_URL || "https://www.jstdrmn.com/bootcamp",
+  dj: env().HUBSPOT_DJ_BOOTCAMP_URL || "https://www.jstdrmn.com/bootcamp",
+  production: env().HUBSPOT_PRODUCTION_BOOTCAMP_URL || "https://www.jstdrmn.com/bootcamp",
+  mashup: env().HUBSPOT_MASHUP_BOOTCAMP_URL || "https://www.jstdrmn.com/bootcamp",
 };
 
 export function formatCad(cents: number | null, cadence?: "month" | "once") {
@@ -32,7 +27,7 @@ export function formatCad(cents: number | null, cadence?: "month" | "once") {
 }
 
 export function stripeLive() {
-  return Boolean(process.env.STRIPE_SECRET_KEY);
+  return Boolean(env().STRIPE_SECRET_KEY);
 }
 
 export function hubspotApplyUrl(url: string | null | undefined) {

@@ -19,6 +19,17 @@ const eslintConfig = defineConfig([
   ]),
   { files: ["**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },
   {
+    files: ["app/**", "components/**", "lib/**", "proxy.ts"],
+    ignores: ["lib/env.ts", "**/*.test.ts"],
+    rules: {
+      "no-restricted-properties": ["error", {
+        object: "process",
+        property: "env",
+        message: "Read env vars through env() from lib/env.ts, the only module that reads process.env.",
+      }],
+    },
+  },
+  {
     files: [
       "app/actions.ts",
       "app/*-actions.ts",

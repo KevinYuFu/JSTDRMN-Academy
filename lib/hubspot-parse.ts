@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "crypto";
+import { env } from "./env";
 
 function prop(value: unknown): string | null {
   if (typeof value === "string" && value.trim()) return value.trim();
@@ -40,7 +41,7 @@ export function dealStageEvent(body: unknown): { dealId: string; stage: string }
   return null;
 }
 
-export function acceptedDealStage(stage: string, configured = process.env.HUBSPOT_ACCEPTED_DEAL_STAGES) {
+export function acceptedDealStage(stage: string, configured = env().HUBSPOT_ACCEPTED_DEAL_STAGES) {
   const list = (configured || "closedwon,accepted")
     .split(",")
     .map((item) => item.trim().toLowerCase())

@@ -33,7 +33,7 @@ features/mentors/
 
 Every fact the code depends on is defined once. Everything else imports it.
 
-- **Env vars:** read only in `lib/env.ts`, checked with zod at startup. No `process.env` anywhere else.
+- **Env vars:** read only through `env()` in `lib/env.ts`, parsed with zod. No `process.env` anywhere else; ESLint enforces it.
 - **Allowed values** (roles, products, billing modes, statuses): one enum or one zod schema each. Translating legacy values happens in that one place.
 - **Prices, URLs, copy defaults:** one constant, imported where needed.
 - **Duplicated logic:** if you're about to write a second copy, import the first one instead. If the first one doesn't quite fit, change it.

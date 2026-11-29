@@ -11,12 +11,13 @@ import {
   sealOAuthState,
 } from "@/lib/google";
 import { safeNext } from "@/lib/utils";
+import { isProduction } from "@/lib/env";
 
 function cookieOptions() {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: isProduction(),
     path: "/",
     maxAge: 600,
   };
