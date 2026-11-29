@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { discordCardAccess } from "@/lib/entitlements";
+import { headlinerPerk } from "@/lib/entitlements";
 import { discordOAuthConfigured, discordRedirectUri, syncHeadlinerRole } from "@/lib/discord";
 import { entitlementRecords } from "@/lib/learn";
 
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
     where: { id: user.id },
     data: { discordId: profile.id, discordUsername: profile.username?.slice(0, 80) || null },
   });
-  const active = discordCardAccess({
+  const active = headlinerPerk({
     role: user.role,
     entitlements: await entitlementRecords(user.id),
   }).allowed;
