@@ -6,7 +6,7 @@ Next.js (App Router) and TypeScript site for JSTDRMN Academy, on Postgres via Pr
 
 ## How to design changes
 
-Follow the design philosophy for every change: where code goes, when to inject dependencies, and the checklist to run before finishing.
+Read `docs/DESIGN-PHILOSOPHY.md` before any change, and follow it: where code goes, when to inject dependencies, and the checklist to run before finishing. (The import below inlines it in Claude Code; other tools may only see this line.)
 
 @docs/DESIGN-PHILOSOPHY.md
 

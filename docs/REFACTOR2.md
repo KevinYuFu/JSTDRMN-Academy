@@ -54,7 +54,7 @@ Each item has one status: **Not started**, **Started**, or **Finished**. Set **S
 - **3e Skill tree:** Not started
 - **3f Staff dashboard and people:** Not started
 
-**Problem:** `lib/` is flat (47 modules and 38 tests) and so is most of `components/`. One feature is spread out; mentors alone live in `lib/mentors.ts`, `lib/mentor-copy.ts`, `lib/mentor-drafts.ts`, the mentor readers in `lib/content.ts`, `components/mentor-card-face.tsx`, `components/mentor-form.tsx`, `components/mentor-roster.tsx`, `components/mentor-draft-review.tsx`, two actions in `app/actions.ts`, and the pages.
+**Problem:** `lib/` is flat (46 modules and 38 tests) and so is most of `components/`. One feature is spread out; mentors alone live in `lib/mentors.ts`, `lib/mentor-copy.ts`, `lib/mentor-drafts.ts`, the mentor readers in `lib/content.ts`, `components/mentor-card-face.tsx`, `components/mentor-form.tsx`, `components/mentor-roster.tsx`, `components/mentor-draft-review.tsx`, two actions in `app/actions.ts`, and the pages.
 
 **Change:** create `features/<name>/` with `data.ts`, `rules.ts`, `actions.ts`, `components/` and tests, as described in the design philosophy. Do mentors first and treat it as the template. Move Stripe, HubSpot, Discord and video code into `integrations/`. Keep `app/` routes thin.
 
@@ -64,7 +64,7 @@ Each item has one status: **Not started**, **Started**, or **Finished**. Set **S
 
 **Status:** Not started
 
-**Problem:** Prisma is imported directly in 25 files, including pages and API routes, so nothing can be swapped in a test. `lib/checkout-landing.test.ts` works around this by rewriting Node's module resolver and passing fakes through globals (`__payPrisma`, `__payStripe`, `__payUser`).
+**Problem:** Prisma is imported directly in 23 files, including pages and API routes, so nothing can be swapped in a test. `lib/checkout-landing.test.ts` works around this by rewriting Node's module resolver and passing fakes through globals (`__payPrisma`, `__payStripe`, `__payUser`).
 
 **Change:**
 - Give `fulfillCheckout`, `grantEntitlement`, `revokeEntitlement`, `revokeByExternalId` (in `lib/billing.ts`) and the checkout/webhook logic a `deps` argument with real defaults, using the pattern in the design philosophy (rule 4) and `lib/skill-tree-store.ts`.
