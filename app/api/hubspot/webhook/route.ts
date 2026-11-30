@@ -50,7 +50,7 @@ export async function POST(request: Request) {
 
   const deal = dealStageEvent(payload);
   if (deal) {
-    if (!acceptedDealStage(deal.stage)) {
+    if (!acceptedDealStage(deal.stage, env().HUBSPOT_ACCEPTED_DEAL_STAGES)) {
       return NextResponse.json({ ok: true, ignored: true, reason: "Deal stage is not an acceptance stage" });
     }
     if (!hubspotLive()) {

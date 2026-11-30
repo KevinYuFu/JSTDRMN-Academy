@@ -92,8 +92,6 @@ export function env() {
   };
 }
 
-export type Env = ReturnType<typeof env>;
-
 export function isProduction() {
   return env().NODE_ENV === "production";
 }
