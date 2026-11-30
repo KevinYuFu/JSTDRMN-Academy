@@ -70,6 +70,7 @@ export async function fulfillCheckout(id: string, deps: BillingDeps = realDeps()
 - **Don't** add a DI container, service classes, or interfaces for things that have one implementation and never touch the outside world.
 - **Don't** inject into React components. Components get data as props from the page.
 - Never patch Node's module loader or use globals to swap a dependency in a test. If a test needs that, the code needs a `deps` argument.
+  - Exception: the `server-only` stub in `lib/test-register.cjs`. It replaces a marker package that throws outside Next.js; it doesn't swap a dependency.
 
 ## Rule 5: Keep logic pure and push I/O to the outside
 
