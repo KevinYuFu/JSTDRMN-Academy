@@ -10,6 +10,7 @@ import {
   resolveDealGrant,
   verifyHubspotSignature,
 } from "@/lib/hubspot";
+import { env } from "@/lib/env";
 
 export async function POST(request: Request) {
   if (!hubspotConfigured()) {
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
   }
 
   const body = await request.text();
-  const secret = process.env.HUBSPOT_CLIENT_SECRET;
+  const secret = env().HUBSPOT_CLIENT_SECRET;
   if (secret) {
     const valid = verifyHubspotSignature({
       method: "POST",
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
 
   const deal = dealStageEvent(payload);
   if (deal) {
-    if (!acceptedDealStage(deal.stage)) {
+    if (!acceptedDealStage(deal.stage, env().HUBSPOT_ACCEPTED_DEAL_STAGES)) {
       return NextResponse.json({ ok: true, ignored: true, reason: "Deal stage is not an acceptance stage" });
     }
     if (!hubspotLive()) {

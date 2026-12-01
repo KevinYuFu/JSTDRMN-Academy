@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import type { Role } from "./roles";
+import { env } from "./env";
 
 const STATE_RE = /^[a-f0-9]{32}$/;
 
@@ -26,21 +27,22 @@ export type GoogleLinkDecision =
   | { ok: true; mode: "link"; userId: string; role: string; googleSub: string };
 
 export function authSecret() {
-  const value = (process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || "").trim();
+  const value = env().AUTH_SECRET ?? "";
   return value.length >= 16 ? value : "";
 }
 
 export function googleClientId() {
-  return (process.env.AUTH_GOOGLE_ID || process.env.GOOGLE_CLIENT_ID || "").trim();
+  return env().AUTH_GOOGLE_ID ?? "";
 }
 
 export function googleClientSecret() {
-  return (process.env.AUTH_GOOGLE_SECRET || process.env.GOOGLE_CLIENT_SECRET || "").trim();
+  return env().AUTH_GOOGLE_SECRET ?? "";
 }
 
 /** Public origin for the Google redirect. AUTH_URL, then NEXTAUTH_URL, then APP_URL. */
 export function authUrl() {
-  const raw = (process.env.AUTH_URL || process.env.NEXTAUTH_URL || process.env.APP_URL || "http://127.0.0.1:43123").trim();
+  const { AUTH_URL, APP_URL } = env();
+  const raw = AUTH_URL || APP_URL || "http://127.0.0.1:43123";
   return raw.replace(/\/+$/, "");
 }
 
@@ -75,8 +77,7 @@ function collectEmails(raw: string, into: Set<string>) {
 export function leadEmails() {
   const seen = new Set<string>();
   collectEmails(BUILTIN_LEAD_EMAILS.join(","), seen);
-  collectEmails(process.env.LEAD_EMAILS ?? "", seen);
-  collectEmails(process.env.TEACHER_EMAILS ?? "", seen);
+  collectEmails(env().LEAD_EMAILS ?? "", seen);
   return [...seen];
 }
 

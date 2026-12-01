@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "crypto";
 import type { ResolvedVideo } from "./playback";
+import { env } from "./env";
 
 /** Providers the lesson form and resolveVideo read. Adding one is a row here plus a branch in resolveVideo. */
 export const videoProviders = [
@@ -98,8 +99,7 @@ export function bunnyToken(securityKey: string, videoId: string, expires: number
 function bunnyEmbed(url: string, nowMs: number): ResolvedVideo {
   const videoId = bunnyVideoId(url);
   if (!videoId) return { type: "mock", src: url };
-  const libraryId = process.env.BUNNY_STREAM_LIBRARY_ID?.trim();
-  const key = process.env.BUNNY_STREAM_TOKEN_KEY?.trim();
+  const { BUNNY_STREAM_LIBRARY_ID: libraryId, BUNNY_STREAM_TOKEN_KEY: key } = env();
   const library = libraryId || "library";
   if (!libraryId || !key) {
     return { type: "iframe", src: `https://iframe.mediadelivery.net/embed/${library}/${encodeURIComponent(videoId)}` };

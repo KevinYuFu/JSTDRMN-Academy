@@ -7,6 +7,7 @@ import { cache } from "react";
 import { findLiveSession, leadGate, staffGate } from "./access-rules";
 import { prisma } from "./db";
 import { SESSION_COOKIE } from "./session-cookie";
+import { isProduction } from "./env";
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 
@@ -32,7 +33,7 @@ export async function createSession(userId: string) {
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isProduction(),
     path: "/",
     maxAge: MAX_AGE,
   });

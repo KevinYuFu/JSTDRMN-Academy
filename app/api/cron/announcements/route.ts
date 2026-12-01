@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { announcementContent } from "@/lib/announcements";
 import { postChannelMessage } from "@/lib/discord";
 import { prisma } from "@/lib/db";
+import { env } from "@/lib/env";
 
 async function run(request: Request) {
-  const secret = process.env.CRON_SECRET?.trim();
+  const secret = env().CRON_SECRET;
   if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

@@ -12,6 +12,7 @@ import { prices } from "@/lib/config";
 import { getUser } from "@/lib/auth";
 import { homePathPreview } from "@/lib/home-path";
 import { localReviewEnabled, localReviewEntryDecision, localReviewEntryFrom } from "@/lib/local-review-entry";
+import { env } from "@/lib/env";
 
 export const metadata = {
   title: "JSTDRMN Academy",
@@ -21,7 +22,7 @@ export const metadata = {
 /** Local review only. Production never reads the request headers. */
 async function LocalReviewGate({ searchParams }: { searchParams: Promise<{ entered?: string }> }) {
   const [query, headerList, user] = await Promise.all([searchParams, headers(), getUser()]);
-  const entry = localReviewEntryDecision(localReviewEntryFrom(process.env, headerList));
+  const entry = localReviewEntryDecision(localReviewEntryFrom(env(), headerList));
   if (!user && entry.ok && query.entered !== "1") redirect("/local-review/enter");
   return null;
 }
@@ -40,7 +41,7 @@ export default async function HomePage({
       program.priceCents === 2000,
   );
   const preview = homePathPreview(tree);
-  const localReview = localReviewEnabled(process.env);
+  const localReview = localReviewEnabled(env());
 
   return (
     <div className={`programs-page ${home.page}`}>
