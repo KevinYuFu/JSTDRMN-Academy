@@ -3,10 +3,11 @@ import { fulfillCheckout, revokeByExternalId } from "@/lib/billing";
 import { prisma } from "@/lib/db";
 import { stripeClient } from "@/lib/stripe";
 import { syncContact } from "@/lib/hubspot";
+import { env } from "@/lib/env";
 
 export async function POST(request: Request) {
   const stripe = stripeClient();
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secret = env().STRIPE_WEBHOOK_SECRET;
   if (!stripe || !secret) {
     return NextResponse.json({ ok: true, skipped: true, mode: "mock" });
   }

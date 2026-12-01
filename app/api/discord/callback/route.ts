@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { headlinerPerk } from "@/lib/entitlements";
 import { discordOAuthConfigured, discordRedirectUri, syncHeadlinerRole } from "@/lib/discord";
 import { entitlementRecords } from "@/lib/learn";
+import { env } from "@/lib/env";
 
 export async function GET(request: Request) {
   const user = await getUser();
@@ -22,8 +23,8 @@ export async function GET(request: Request) {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: process.env.DISCORD_CLIENT_ID!.trim(),
-      client_secret: process.env.DISCORD_CLIENT_SECRET!.trim(),
+      client_id: env().DISCORD_CLIENT_ID!,
+      client_secret: env().DISCORD_CLIENT_SECRET!,
       grant_type: "authorization_code",
       code,
       redirect_uri: discordRedirectUri(),

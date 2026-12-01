@@ -40,7 +40,7 @@ export function dealStageEvent(body: unknown): { dealId: string; stage: string }
   return null;
 }
 
-export function acceptedDealStage(stage: string, configured = process.env.HUBSPOT_ACCEPTED_DEAL_STAGES) {
+export function acceptedDealStage(stage: string, configured?: string) {
   const list = (configured || "closedwon,accepted")
     .split(",")
     .map((item) => item.trim().toLowerCase())

@@ -10,10 +10,11 @@ import {
   localReviewEntryFrom,
 } from "@/lib/local-review-entry";
 import { LOCAL_LEAD_EMAIL } from "@/scripts/local-review-guard.mjs";
+import { env } from "@/lib/env";
 
 /** Loopback-only session for the synthetic local Lead. Anywhere else this is a 404. */
 export async function GET(request: Request) {
-  const decision = localReviewEntryDecision(localReviewEntryFrom(process.env, request.headers));
+  const decision = localReviewEntryDecision(localReviewEntryFrom(env(), request.headers));
   if (!decision.ok) return new NextResponse(null, { status: 404 });
 
   const bound = await clusterMatches();
@@ -39,8 +40,8 @@ async function clusterMatches() {
     currentDatabase: row.db,
     serverAddr: row.addr,
     dataDirectory: row.dir,
-    expectedDataDirectory: process.env.LOCAL_REVIEW_PGDATA ?? "",
+    expectedDataDirectory: env().LOCAL_REVIEW_PGDATA ?? "",
     metaToken: meta?.value ?? null,
-    envToken: process.env.LOCAL_REVIEW_TOKEN ?? "",
+    envToken: env().LOCAL_REVIEW_TOKEN ?? "",
   });
 }

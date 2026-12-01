@@ -10,7 +10,7 @@ Each item has one status: **Not started**, **Started**, or **Finished**. Set **S
 
 | # | Item | Status | PR |
 |---|---|---|---|
-| 1 | `lib/env.ts`: read env vars in one place | Not started | |
+| 1 | `lib/env.ts`: read env vars in one place | Finished | #46 |
 | 2 | Split `app/actions.ts` by feature | Not started | |
 | 3a | Feature folders: mentors | Not started | |
 | 3b | Feature folders: events and announcements | Not started | |
@@ -26,14 +26,18 @@ Each item has one status: **Not started**, **Started**, or **Finished**. Set **S
 
 ## 1. Add `lib/env.ts` and read env vars only there
 
-**Status:** Not started
+**Status:** Finished (PR #46)
 
 **Problem:** `process.env` is read in 16 files. `lib/config.ts` exists, but routes such as `app/api/stripe/webhook/route.ts`, `app/api/discord/callback/route.ts` and `app/api/cron/announcements/route.ts` read env directly. A missing or invalid value fails mid-request instead of at startup.
 
 **Change:**
-- Create `lib/env.ts` that parses every variable once with zod: required ones fail at startup; optional ones (Stripe, HubSpot, Discord, Bunny keys) parse to `undefined` and keep today's no-op fallbacks.
+- Create `lib/env.ts` that parses every variable with zod: optional ones (Stripe, HubSpot, Discord, Bunny keys) parse to `undefined` and keep today's no-op fallbacks.
 - Replace every `process.env` read outside `lib/env.ts` with an import. Fold `lib/config.ts` into it or have it import from it.
-- Add a `no-restricted-syntax` lint rule banning `process.env` outside `lib/env.ts`.
+- Add a lint rule banning `process.env` outside `lib/env.ts`.
+
+**What was done:** `env()` reads `process.env` on every call (tests set variables between cases), trims values, treats blank as unset, and folds the alias names (`NEXTAUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_URL`, `TEACHER_EMAILS`). `lib/config.ts` reads from it. `no-restricted-properties` in `eslint.config.mjs` bans `process.env` in `app/`, `components/`, `lib/` and `proxy.ts`, except `lib/env.ts` and tests. Scripts and `prisma/seed.ts` are separate processes and still read `process.env`.
+
+**Not done, on purpose:** failing at startup. App code has no required variable of its own (Prisma already fails loudly without `DATABASE_URL`), and crashing on a malformed optional value would take production down over a typo. Revisit if a required variable is added.
 
 **Why first:** small, low conflict, and later items depend on it.
 

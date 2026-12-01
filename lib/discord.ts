@@ -1,4 +1,5 @@
 import { appUrl } from "./config";
+import { env } from "./env";
 
 export type DiscordSyncResult =
   | { ok: true; skipped: true; reason: string }
@@ -6,28 +7,25 @@ export type DiscordSyncResult =
   | { ok: false; error: string };
 
 export function discordBotConfigured() {
-  return Boolean(
-    process.env.DISCORD_BOT_TOKEN?.trim() &&
-      process.env.DISCORD_GUILD_ID?.trim() &&
-      process.env.DISCORD_HEADLINER_ROLE_ID?.trim(),
-  );
+  const { DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, DISCORD_HEADLINER_ROLE_ID } = env();
+  return Boolean(DISCORD_BOT_TOKEN && DISCORD_GUILD_ID && DISCORD_HEADLINER_ROLE_ID);
 }
 
 export function discordOAuthConfigured() {
-  return Boolean(process.env.DISCORD_CLIENT_ID?.trim() && process.env.DISCORD_CLIENT_SECRET?.trim());
+  const { DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET } = env();
+  return Boolean(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET);
 }
 
 export function headlinerInviteUrl() {
-  const url = process.env.DISCORD_HEADLINER_INVITE_URL?.trim();
-  return url || null;
+  return env().DISCORD_HEADLINER_INVITE_URL ?? null;
 }
 
 export function discordRedirectUri() {
-  return process.env.DISCORD_REDIRECT_URI?.trim() || `${appUrl}/api/discord/callback`;
+  return env().DISCORD_REDIRECT_URI || `${appUrl}/api/discord/callback`;
 }
 
 export function discordAuthorizeUrl(state: string) {
-  const clientId = process.env.DISCORD_CLIENT_ID?.trim();
+  const clientId = env().DISCORD_CLIENT_ID;
   if (!clientId) return null;
   const params = new URLSearchParams({
     client_id: clientId,
@@ -54,12 +52,11 @@ export async function syncHeadlinerRole(input: {
   if (!input.discordUserId) {
     return { ok: true, skipped: true, reason: "Member has not connected Discord" };
   }
-  const guildId = process.env.DISCORD_GUILD_ID!.trim();
-  const roleId = process.env.DISCORD_HEADLINER_ROLE_ID!.trim();
+  const { DISCORD_GUILD_ID: guildId, DISCORD_HEADLINER_ROLE_ID: roleId, DISCORD_BOT_TOKEN: token } = env();
   const url = `https://discord.com/api/v10/guilds/${guildId}/members/${input.discordUserId}/roles/${roleId}`;
   const response = await fetch(url, {
     method: input.active ? "PUT" : "DELETE",
-    headers: { Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN!.trim()}` },
+    headers: { Authorization: `Bot ${token}` },
   });
   if (!response.ok && response.status !== 204) {
     return { ok: false, error: `Discord responded ${response.status}` };
@@ -73,7 +70,7 @@ export async function syncHeadlinerRole(input: {
 export async function postChannelMessage(input: { channelId: string; content: string }): Promise<
   { ok: true; skipped: true; reason: string } | { ok: true; skipped: false } | { ok: false; error: string }
 > {
-  const token = process.env.DISCORD_BOT_TOKEN?.trim();
+  const token = env().DISCORD_BOT_TOKEN;
   if (!token) return { ok: true, skipped: true, reason: "Discord bot env is not set" };
   const response = await fetch(`https://discord.com/api/v10/channels/${input.channelId}/messages`, {
     method: "POST",

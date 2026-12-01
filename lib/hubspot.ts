@@ -2,21 +2,22 @@ import { prisma } from "./db";
 import { splitName } from "./utils";
 import { grantEntitlement } from "./billing";
 import { acceptedDealStage, dealStageEvent, parseCohortGrant, verifyHubspotSignature } from "./hubspot-parse";
+import { env } from "./env";
 
 export { acceptedDealStage, dealStageEvent, parseCohortGrant, verifyHubspotSignature };
 
 const API = "https://api.hubapi.com";
 
 export function hubspotConfigured() {
-  return Boolean(process.env.HUBSPOT_PRIVATE_APP_TOKEN);
+  return Boolean(env().HUBSPOT_PRIVATE_APP_TOKEN);
 }
 
 export function hubspotLive() {
-  return hubspotConfigured() && process.env.HUBSPOT_LIVE === "true";
+  return hubspotConfigured() && env().HUBSPOT_LIVE;
 }
 
 async function hubspotFetch(path: string, init?: RequestInit) {
-  const token = process.env.HUBSPOT_PRIVATE_APP_TOKEN;
+  const token = env().HUBSPOT_PRIVATE_APP_TOKEN;
   const response = await fetch(`${API}${path}`, {
     ...init,
     headers: {
