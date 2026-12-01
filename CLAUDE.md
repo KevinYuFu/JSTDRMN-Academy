@@ -10,11 +10,11 @@ Read `docs/DESIGN-PHILOSOPHY.md` before any change, and follow it: where code go
 
 @docs/DESIGN-PHILOSOPHY.md
 
-## Refactor backlog
+Older code doesn't follow the philosophy everywhere. New code does; don't rewrite old code to match unless that's the task.
 
-`docs/REFACTOR2.md` lists the structural changes still to make. Read it before refactoring or moving files. Each item has a status (Not started, Started, Finished): set Started when you begin an item and Finished, with the PR number, in the PR that completes it. Update both the table and the item. When you spot a new problem of the same kind, add it.
+Before opening a PR, check `docs/KNOWN-PITFALLS.md`: mistakes this repo has already made.
 
-The code doesn't match the design philosophy everywhere yet. New code follows the philosophy; don't rewrite old code to match unless the task is a backlog item.
+@docs/KNOWN-PITFALLS.md
 
 ## Commands
 
@@ -30,7 +30,7 @@ Before finishing a change, run `npm test`, `npm run lint` and the type-check.
 ## Layout
 
 - `app/`: routes, plus server actions in `app/actions.ts` and `app/*-actions.ts`
-- `lib/`: all logic, data access and integrations (flat for now; see REFACTOR2 item 3), with tests beside them
+- `lib/`: logic, data access and integrations, with tests beside them
 - `components/`: UI; `components/ui/` holds generic primitives
 - `prisma/schema.prisma`: the live schema. `prisma/v02/` is a separate future database: never point `V02_DATABASE_URL` at the live one.
 
