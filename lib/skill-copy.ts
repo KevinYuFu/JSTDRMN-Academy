@@ -178,8 +178,8 @@ export function applySkillDraftChange(drafts: Record<string, string>, path: stri
   return next;
 }
 
-export function commitSkillCopy(args: { role: string | null | undefined; tree: SkillNode; patches: unknown }) {
-  if (!isLead(args.role)) {
+export function commitSkillCopy(args: { role: string | null | undefined; tree: SkillNode | null; patches: unknown }) {
+  if (!isLead(args.role) || !args.tree) {
     return { ok: false as const, message: "Only a Lead can save this.", fieldErrors: {} as Record<string, string> };
   }
   if (!Array.isArray(args.patches)) return invalid("tree", "Check the fields and try again.");

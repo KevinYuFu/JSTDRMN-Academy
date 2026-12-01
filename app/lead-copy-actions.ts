@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { commitEventCopy } from "@/lib/event-copy";
 import { commitMentorCopy } from "@/lib/mentor-copy";
 import { commitPageCopy, pageCopyKeys, type PageCopyKey } from "@/lib/page-copy";
+import { isLead } from "@/lib/roles";
 import { commitSkillCopy } from "@/lib/skill-copy";
 
 async function writePageCopy(page: PageCopyKey, value: string) {
@@ -80,9 +81,9 @@ export async function saveEventsCopy(input: { copy?: unknown; events?: unknown }
 }
 
 export async function saveSkillCopy(patches: unknown) {
-  const user = await getUser();
-  const tree = await loadSkillTreeForWrite();
-  const result = commitSkillCopy({ role: user?.role ?? null, tree, patches });
+  const role = (await getUser())?.role ?? null;
+  const tree = isLead(role) ? await loadSkillTreeForWrite() : null;
+  const result = commitSkillCopy({ role, tree, patches });
   if (!result.ok) return result;
   await saveSkillTree(result.tree);
   refreshContent([contentTags.skillTree]);
