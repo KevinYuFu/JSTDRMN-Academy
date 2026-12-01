@@ -96,6 +96,7 @@ describe("skill tree copy", () => {
 
   it("changes a visible card title and refuses a student or a blank title", () => {
     assert.equal(commitSkillCopy({ role: "student", tree, patches: [{ path: "n:dj:card:title", value: "Decks" }] }).ok, false);
+    assert.deepEqual(commitSkillCopy({ role: "student", tree: null, patches: [] }), { ok: false, message: "Only a Lead can save this.", fieldErrors: {} });
     const blank = commitSkillCopy({ role: "lead", tree, patches: [{ path: "n:root:card:title", value: " " }] });
     assert.equal(blank.ok, false);
     const saved = commitSkillCopy({ role: "lead", tree, patches: [{ path: "n:dj:card:title", value: "DJ Lab" }, { path: "n:root:hint", value: "Start here." }] });
