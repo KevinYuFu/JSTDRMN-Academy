@@ -16,6 +16,12 @@ Before opening a PR, check `docs/KNOWN-PITFALLS.md`: mistakes this repo has alre
 
 @docs/KNOWN-PITFALLS.md
 
+## How work flows
+
+Read `docs/WORKFLOW.md` before starting a task: who reviews and merges, where tasks live (the Notion Academy Work Tracker), the PR description rule, and the checks to run. The preview site uses the production database, so never save anything on a preview.
+
+@docs/WORKFLOW.md
+
 ## Commands
 
 - `npm run dev`: applies migrations, then starts the dev server at http://127.0.0.1:43123
