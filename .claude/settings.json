@@ -1,4 +1,7 @@
 {
+  "permissions": {
+    "allow": ["Bash(npx -y react-doctor@latest:*)"]
+  },
   "extraKnownMarketplaces": {
     "nextjs": {
       "source": { "source": "github", "repo": "vercel/next.js" }
