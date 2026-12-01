@@ -56,7 +56,7 @@ export default async function EventManagerPage({ searchParams }: { searchParams:
               <input type="hidden" name="id" value={type.id} />
               <Label htmlFor={`name-${type.id}`}>{type.name}</Label>
               <Input id={`name-${type.id}`} name="name" defaultValue={type.name} required />
-              <select name="actionType" className="h-11 rounded-[25px] border border-white/15 bg-[#121212] px-4" defaultValue={type.actionType}>
+              <select name="actionType" aria-label="Button action" className="h-11 rounded-[25px] border border-white/15 bg-[#121212] px-4" defaultValue={type.actionType}>
                 <option value="link">Link</option>
                 <option value="calendar">Add to calendar</option>
               </select>
@@ -68,7 +68,7 @@ export default async function EventManagerPage({ searchParams }: { searchParams:
           <Form action={saveEventType} className="stack" style={{ paddingTop: 16 }}>
             <h2 className="section-label">New type</h2>
             <Input name="name" placeholder="Type name" required />
-            <select name="actionType" className="h-11 rounded-[25px] border border-white/15 bg-[#121212] px-4" defaultValue="link">
+            <select name="actionType" aria-label="Button action" className="h-11 rounded-[25px] border border-white/15 bg-[#121212] px-4" defaultValue="link">
               <option value="link">Link</option>
               <option value="calendar">Add to calendar</option>
             </select>
