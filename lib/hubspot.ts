@@ -1,6 +1,7 @@
 import { prisma } from "./db";
 import { splitName } from "./utils";
 import { grantEntitlement } from "./billing";
+import { normalizeProduct } from "./entitlements";
 import { acceptedDealStage, dealStageEvent, parseCohortGrant, verifyHubspotSignature } from "./hubspot-parse";
 import { env } from "./env";
 
@@ -143,12 +144,7 @@ export async function applyPendingGrants(user: { id: string; email: string }) {
     where: { email: user.email.toLowerCase(), consumedAt: null },
   });
   for (const grant of pending) {
-    const product =
-      grant.product === "course" || grant.product === "ash"
-        ? "program"
-        : grant.product === "headliner" || grant.product === "program" || grant.product === "cohort"
-          ? grant.product
-          : null;
+    const product = normalizeProduct(grant.product);
     if (!product) continue;
     await grantEntitlement({
       userId: user.id,

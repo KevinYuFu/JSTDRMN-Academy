@@ -231,12 +231,10 @@ export async function addCohort(formData: FormData) {
 
 function parseTarget(target: string): { product: Product; courseId: string | null; cohortId: string | null } | null {
   const [kind, id, extra] = target.split(":");
-  if (kind === "headliner") return { product: "headliner", courseId: null, cohortId: null };
   const product = normalizeProduct(kind);
-  if ((kind === "program" || kind === "course" || kind === "ash") && id && product === "program") {
-    return { product: "program", courseId: id, cohortId: null };
-  }
-  if (kind === "cohort" && id && extra) return { product: "cohort", cohortId: id, courseId: extra };
+  if (product === "headliner") return { product, courseId: null, cohortId: null };
+  if (product === "program" && id) return { product, courseId: id, cohortId: null };
+  if (product === "cohort" && id && extra) return { product, cohortId: id, courseId: extra };
   return null;
 }
 
