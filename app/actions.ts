@@ -280,7 +280,7 @@ export async function startCheckout(formData: FormData) {
   });
   if (decision.allowed) redirect(purchase.href);
   const back = `/checkout?product=${encodeURIComponent(product)}&slug=${encodeURIComponent(slug)}`;
-  if (!paymentsAllowed()) redirect(`${back}&error=preview`);
+  if (!paymentsAllowed()) redirect(back);
   if (purchase.amountCents === null && stripeLive()) redirect(`${back}&error=price`);
   const checkout = await prisma.checkout.create({
     data: {

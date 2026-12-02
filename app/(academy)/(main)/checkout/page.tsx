@@ -4,11 +4,29 @@ import { startCheckout } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
 import { resolveOffer } from "@/lib/catalog";
-import { formatCad, paymentsOffMessage, stripeLive } from "@/lib/config";
+import { formatCad, paymentsAllowed, paymentsOffMessage, stripeLive } from "@/lib/config";
 import { containerAccess, isStaff } from "@/lib/entitlements";
 import { entitlementRecords } from "@/lib/learn";
 
 export const instant = false;
+
+function Buy({ product, slug }: { product: string; slug: string }) {
+  if (!paymentsAllowed()) return <div className="error">{paymentsOffMessage}</div>;
+  return (
+    <>
+      <p className="note" style={{ marginBottom: 16 }}>
+        {stripeLive()
+          ? "You’ll continue to Stripe Checkout. Access is granted when the webhook confirms payment."
+          : "No Stripe secret is set, so this is a mock checkout. It grants access the same way the webhook will."}
+      </p>
+      <form action={startCheckout}>
+        <input type="hidden" name="product" value={product} />
+        <input type="hidden" name="slug" value={slug} />
+        <Button type="submit">{stripeLive() ? "Continue to Stripe" : "Continue"}</Button>
+      </form>
+    </>
+  );
+}
 
 export default async function CheckoutPage({
   searchParams,
@@ -45,24 +63,12 @@ export default async function CheckoutPage({
           {query.error === "price" ? (
             <div className="error">This price isn’t set yet. Headliner needs HEADLINER_PRICE_CENTS before live Stripe.</div>
           ) : null}
-          {query.error === "preview" ? <div className="error">{paymentsOffMessage}</div> : null}
           {already || isStaff(user.role) ? (
             <p>
               This is already on your account. <Link href={offer.href}>Open it</Link>.
             </p>
           ) : (
-            <>
-              <p className="note" style={{ marginBottom: 16 }}>
-                {stripeLive()
-                  ? "You’ll continue to Stripe Checkout. Access is granted when the webhook confirms payment."
-                  : "No Stripe secret is set, so this is a mock checkout. It grants access the same way the webhook will."}
-              </p>
-              <form action={startCheckout}>
-                <input type="hidden" name="product" value={offer.product} />
-                <input type="hidden" name="slug" value={offer.slug} />
-                <Button type="submit">{stripeLive() ? "Continue to Stripe" : "Continue"}</Button>
-              </form>
-            </>
+            <Buy product={offer.product} slug={offer.slug} />
           )}
         </div>
       </main>
