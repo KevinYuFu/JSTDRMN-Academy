@@ -9,7 +9,7 @@ import { AFTER_PAYMENT_PATH, fulfillCheckout, grantEntitlement, revokeEntitlemen
 import { resolveOffer } from "@/lib/catalog";
 import { refreshContent } from "@/lib/content";
 import { contentTags } from "@/lib/content-tags";
-import { appUrl, stripeLive } from "@/lib/config";
+import { appUrl, paymentsAllowed, stripeLive } from "@/lib/config";
 import { prisma } from "@/lib/db";
 import { asCourseAccess, containerAccess, isStaff, lessonAccess, earlierLessonsComplete, normalizeProduct, type Product } from "@/lib/entitlements";
 import { homeForRole } from "@/lib/roles";
@@ -279,9 +279,9 @@ export async function startCheckout(formData: FormData) {
     entitlements: records,
   });
   if (decision.allowed) redirect(purchase.href);
-  if (purchase.amountCents === null && stripeLive()) {
-    redirect(`/checkout?product=${product}&slug=${slug}&error=price`);
-  }
+  const back = `/checkout?product=${encodeURIComponent(product)}&slug=${encodeURIComponent(slug)}`;
+  if (!paymentsAllowed()) redirect(back);
+  if (purchase.amountCents === null && stripeLive()) redirect(`${back}&error=price`);
   const checkout = await prisma.checkout.create({
     data: {
       userId: user.id,
@@ -330,7 +330,7 @@ export async function confirmMockPayment(formData: FormData) {
   const checkout = await prisma.checkout.findUnique({ where: { id } });
   if (!checkout || checkout.userId !== user.id) redirect("/dashboard");
   if (checkout.mode === "stripe" && stripeLive()) redirect("/dashboard");
-  await fulfillCheckout(checkout.id, `mock_${checkout.id}`);
+  if (!(await fulfillCheckout(checkout.id, `mock_${checkout.id}`))) redirect("/dashboard");
   await syncContact({
     email: user.email,
     name: user.name,

@@ -106,6 +106,9 @@ function table() {
     async findUnique(args: { where: Where }) {
       return rows.find((row) => matches(row, args.where)) ?? null;
     },
+    async findMany(args: { where?: Where }) {
+      return rows.filter((row) => matches(row, args.where));
+    },
     async findFirst(args: { where?: Where }) {
       return rows.filter((row) => matches(row, args.where)).at(-1) ?? null;
     },
@@ -136,11 +139,12 @@ pay.__payPrisma = { checkout, entitlement, user, course, lesson, hubspotLog };
 
 let afterPaymentPath = "";
 let confirmMockPayment: (formData: FormData) => Promise<unknown>;
+let startCheckout: (formData: FormData) => Promise<unknown>;
 let checkoutReturn: (props: { searchParams: Promise<{ checkout?: string; session_id?: string }> }) => Promise<unknown>;
 
 before(async () => {
   ({ AFTER_PAYMENT_PATH: afterPaymentPath } = await import("./billing"));
-  ({ confirmMockPayment } = await import("../app/actions"));
+  ({ confirmMockPayment, startCheckout } = await import("../app/actions"));
   ({ default: checkoutReturn } = await import("../app/(academy)/(main)/checkout/return/page"));
 });
 
@@ -272,6 +276,33 @@ describe("paid checkout landing", () => {
     assert.equal(entitlement.rows.length, 0);
     assert.equal(hubspotLog.rows.length, 0);
     assert.equal(checkout.rows.every((row) => row.status === "pending"), true);
+  });
+
+  it("grants nothing on a preview, which shares the production database", async () => {
+    seedCheckout({ id: "chk_preview", product: "program", courseId: "crs_dj" });
+    process.env.VERCEL_ENV = "preview";
+    try {
+      assert.equal(await landing(() => confirmMockPayment(form("chk_preview"))), "/dashboard");
+    } finally {
+      delete process.env.VERCEL_ENV;
+    }
+    assert.equal(entitlement.rows.length, 0);
+    assert.equal(hubspotLog.rows.length, 0);
+    assert.equal(checkout.rows[0]?.status, "pending");
+  });
+
+  it("saves no checkout row on a preview", async () => {
+    course.rows.push({ id: "crs_dj", slug: "dj", title: "DJ", access: "purchase", billing: "once", priceCents: 2000 });
+    const data = new FormData();
+    data.set("product", "program");
+    data.set("slug", "dj");
+    process.env.VERCEL_ENV = "preview";
+    try {
+      assert.equal(await landing(() => startCheckout(data)), "/checkout?product=program&slug=dj");
+    } finally {
+      delete process.env.VERCEL_ENV;
+    }
+    assert.equal(checkout.rows.length, 0);
   });
 
   it("sends a paid Stripe return home and still grants the seat", async () => {
