@@ -2,6 +2,9 @@ export const ROLES = ["student", "mentor", "instructor", "lead"] as const;
 
 export type Role = (typeof ROLES)[number];
 
+/** Rows that still count as Lead, including the older teacher and admin words. */
+export const STORED_LEAD_ROLES = ["lead", "teacher", "admin"] as const;
+
 /**
  * Stored roles:
  * - student — default for a new Google or password signup
@@ -17,7 +20,7 @@ export function normalizeRole(role: string | null | undefined): Role {
   const value = (role ?? "").trim().toLowerCase();
   if (value === "mentor") return "mentor";
   if (value === "instructor") return "instructor";
-  if (value === "lead" || value === "teacher" || value === "admin") return "lead";
+  if ((STORED_LEAD_ROLES as readonly string[]).includes(value)) return "lead";
   return "student";
 }
 

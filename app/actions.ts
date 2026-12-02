@@ -9,7 +9,7 @@ import { AFTER_PAYMENT_PATH, fulfillCheckout, grantEntitlement, revokeEntitlemen
 import { resolveOffer } from "@/lib/catalog";
 import { refreshContent } from "@/lib/content";
 import { contentTags } from "@/lib/content-tags";
-import { appUrl, stripeLive } from "@/lib/config";
+import { appUrl, paymentsAllowed, stripeLive } from "@/lib/config";
 import { prisma } from "@/lib/db";
 import { asCourseAccess, containerAccess, isStaff, lessonAccess, earlierLessonsComplete, normalizeProduct, type Product } from "@/lib/entitlements";
 import { homeForRole } from "@/lib/roles";
@@ -231,12 +231,10 @@ export async function addCohort(formData: FormData) {
 
 function parseTarget(target: string): { product: Product; courseId: string | null; cohortId: string | null } | null {
   const [kind, id, extra] = target.split(":");
-  if (kind === "headliner") return { product: "headliner", courseId: null, cohortId: null };
   const product = normalizeProduct(kind);
-  if ((kind === "program" || kind === "course" || kind === "ash") && id && product === "program") {
-    return { product: "program", courseId: id, cohortId: null };
-  }
-  if (kind === "cohort" && id && extra) return { product: "cohort", cohortId: id, courseId: extra };
+  if (product === "headliner") return { product, courseId: null, cohortId: null };
+  if (product === "program" && id) return { product, courseId: id, cohortId: null };
+  if (product === "cohort" && id && extra) return { product, cohortId: id, courseId: extra };
   return null;
 }
 
@@ -279,9 +277,9 @@ export async function startCheckout(formData: FormData) {
     entitlements: records,
   });
   if (decision.allowed) redirect(purchase.href);
-  if (purchase.amountCents === null && stripeLive()) {
-    redirect(`/checkout?product=${product}&slug=${slug}&error=price`);
-  }
+  const back = `/checkout?product=${encodeURIComponent(product)}&slug=${encodeURIComponent(slug)}`;
+  if (!paymentsAllowed()) redirect(`${back}&error=preview`);
+  if (purchase.amountCents === null && stripeLive()) redirect(`${back}&error=price`);
   const checkout = await prisma.checkout.create({
     data: {
       userId: user.id,
@@ -312,7 +310,7 @@ export async function startCheckout(formData: FormData) {
       },
     ],
     success_url: `${appUrl}/checkout/return?checkout=${checkout.id}&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${appUrl}/checkout?product=${product}&slug=${encodeURIComponent(slug)}&canceled=1`,
+    cancel_url: `${appUrl}${back}&canceled=1`,
     metadata: {
       checkoutId: checkout.id,
       userId: user.id,
@@ -330,7 +328,7 @@ export async function confirmMockPayment(formData: FormData) {
   const checkout = await prisma.checkout.findUnique({ where: { id } });
   if (!checkout || checkout.userId !== user.id) redirect("/dashboard");
   if (checkout.mode === "stripe" && stripeLive()) redirect("/dashboard");
-  await fulfillCheckout(checkout.id, `mock_${checkout.id}`);
+  if (!(await fulfillCheckout(checkout.id, `mock_${checkout.id}`))) redirect("/dashboard");
   await syncContact({
     email: user.email,
     name: user.name,

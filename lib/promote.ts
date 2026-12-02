@@ -1,8 +1,5 @@
 import { isLead, normalizeRole, ROLES, type Role } from "./roles";
 
-/** Rows that still count as Lead, including the older teacher and admin words. */
-export const STORED_LEAD_ROLES = ["lead", "teacher", "admin"] as const;
-
 export type PromoteReason = "forbidden" | "self" | "last_lead" | "same" | "invalid";
 
 export type PromoteDecision =

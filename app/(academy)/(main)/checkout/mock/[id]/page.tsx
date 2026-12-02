@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { confirmMockPayment } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
-import { formatCad } from "@/lib/config";
+import { formatCad, paymentsAllowed, paymentsOffMessage } from "@/lib/config";
 import { prisma } from "@/lib/db";
 
 export const instant = false;
@@ -27,10 +27,14 @@ export default async function MockCheckoutPage({ params }: { params: Promise<{ i
           <p className="note" style={{ marginBottom: 16 }}>
             Card ending 4242 is filled in for show. Nothing is sent to Stripe. Paying here marks the order paid and grants the seat.
           </p>
-          <form action={confirmMockPayment}>
-            <input type="hidden" name="checkoutId" value={checkout.id} />
-            <Button type="submit">Pay {formatCad(checkout.amountCents, cadence)}</Button>
-          </form>
+          {paymentsAllowed() ? (
+            <form action={confirmMockPayment}>
+              <input type="hidden" name="checkoutId" value={checkout.id} />
+              <Button type="submit">Pay {formatCad(checkout.amountCents, cadence)}</Button>
+            </form>
+          ) : (
+            <div className="error">{paymentsOffMessage}</div>
+          )}
         </div>
       </main>
     </>

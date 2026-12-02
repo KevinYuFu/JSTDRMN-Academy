@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "crypto";
-import type { Role } from "./roles";
+import { normalizeRole, type Role } from "./roles";
 import { env } from "./env";
 
 const STATE_RE = /^[a-f0-9]{32}$/;
@@ -119,11 +119,9 @@ export function displayName(name: string | undefined, email: string) {
  */
 export function roleAfterGoogleSignIn(existingRole: string | null | undefined, email: string): Role {
   if (isBuiltinLeadEmail(email)) return "lead";
-  const raw = (existingRole ?? "").trim().toLowerCase();
-  if (raw === "lead" || raw === "teacher" || raw === "admin") return "lead";
-  if (raw === "instructor" || raw === "mentor") return raw;
-  if (isLeadEmail(email)) return "lead";
-  return "student";
+  const role = normalizeRole(existingRole);
+  if (role !== "student") return role;
+  return isLeadEmail(email) ? "lead" : "student";
 }
 
 export function googleAuthorizeUrl(state: string) {

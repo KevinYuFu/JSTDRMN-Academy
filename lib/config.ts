@@ -30,6 +30,13 @@ export function stripeLive() {
   return Boolean(env().STRIPE_SECRET_KEY);
 }
 
+/** Previews share the production database, so no payment there (mock or Stripe) may grant real access. */
+export function paymentsAllowed() {
+  return env().VERCEL_ENV !== "preview";
+}
+
+export const paymentsOffMessage = "Payments are off on preview sites.";
+
 export function hubspotApplyUrl(url: string | null | undefined) {
   return url || hubspotLinks.dj;
 }

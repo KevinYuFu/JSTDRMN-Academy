@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { decidePromotion, STORED_LEAD_ROLES } from "@/lib/promote";
+import { decidePromotion } from "@/lib/promote";
+import { STORED_LEAD_ROLES } from "@/lib/roles";
 
 export async function setUserRole(formData: FormData) {
   const actor = await requireUser();
