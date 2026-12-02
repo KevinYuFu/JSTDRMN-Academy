@@ -1,4 +1,4 @@
-import type { Product } from "./entitlements";
+import { normalizeProduct, type Product } from "./entitlements";
 import { paymentsAllowed } from "./config";
 import { syncHeadlinerRole } from "./discord";
 import { prisma } from "./db";
@@ -104,12 +104,7 @@ export async function fulfillCheckout(checkoutId: string, externalId?: string | 
       data: { status: "paid" },
     });
   }
-  const product =
-    checkout.product === "course" || checkout.product === "ash"
-      ? "program"
-      : checkout.product === "headliner" || checkout.product === "program" || checkout.product === "cohort"
-        ? checkout.product
-        : null;
+  const product = normalizeProduct(checkout.product);
   if (product) {
     await grantEntitlement({
       userId: checkout.userId,

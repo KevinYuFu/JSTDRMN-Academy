@@ -1,7 +1,7 @@
 import type { Course } from "@prisma/client";
 import { prices } from "./config";
 import { prisma } from "./db";
-import type { CourseAccess, Product } from "./entitlements";
+import { normalizeProduct, type CourseAccess, type Product } from "./entitlements";
 
 export type Offer = {
   product: Product;
@@ -51,7 +51,7 @@ export function offerFor(asked: "headliner" | "program", course: OfferCourse): O
 
 /** Checkout reads the program row. Headliner is the only price that still comes from the environment. */
 export async function resolveOffer(product: string, slug: string): Promise<Offer | null> {
-  const asked = product === "course" || product === "ash" ? "program" : product;
+  const asked = normalizeProduct(product);
   if (asked === "headliner" || slug === "headliner") {
     const course = await prisma.course.findFirst({ where: { access: "headliner" }, orderBy: { sort: "asc" } });
     if (!course) return null;
