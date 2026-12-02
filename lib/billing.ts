@@ -1,4 +1,5 @@
 import type { Product } from "./entitlements";
+import { paymentsAllowed } from "./config";
 import { syncHeadlinerRole } from "./discord";
 import { prisma } from "./db";
 
@@ -94,6 +95,7 @@ export const AFTER_PAYMENT_PATH = "/";
 
 /** Shared by mock checkout and the Stripe webhook so both paths grant the same way. */
 export async function fulfillCheckout(checkoutId: string, externalId?: string | null) {
+  if (!paymentsAllowed()) return null;
   const checkout = await prisma.checkout.findUnique({ where: { id: checkoutId } });
   if (!checkout) return null;
   if (checkout.status !== "paid") {

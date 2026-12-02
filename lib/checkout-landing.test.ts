@@ -274,6 +274,19 @@ describe("paid checkout landing", () => {
     assert.equal(checkout.rows.every((row) => row.status === "pending"), true);
   });
 
+  it("grants nothing on a preview, which shares the production database", async () => {
+    seedCheckout({ id: "chk_preview", product: "program", courseId: "crs_dj" });
+    process.env.VERCEL_ENV = "preview";
+    try {
+      assert.equal(await landing(() => confirmMockPayment(form("chk_preview"))), "/dashboard");
+    } finally {
+      delete process.env.VERCEL_ENV;
+    }
+    assert.equal(entitlement.rows.length, 0);
+    assert.equal(hubspotLog.rows.length, 0);
+    assert.equal(checkout.rows[0]?.status, "pending");
+  });
+
   it("sends a paid Stripe return home and still grants the seat", async () => {
     seedCourse({ id: "crs_dj", slug: "dj-bootcamp", access: "purchase", lessons: 3 });
     seedCheckout({ id: "chk_stripe", product: "program", courseId: "crs_dj", mode: "stripe" });

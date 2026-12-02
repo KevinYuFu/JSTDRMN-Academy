@@ -4,7 +4,7 @@ import { startCheckout } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
 import { resolveOffer } from "@/lib/catalog";
-import { formatCad, stripeLive } from "@/lib/config";
+import { formatCad, paymentsOffMessage, stripeLive } from "@/lib/config";
 import { containerAccess, isStaff } from "@/lib/entitlements";
 import { entitlementRecords } from "@/lib/learn";
 
@@ -45,6 +45,7 @@ export default async function CheckoutPage({
           {query.error === "price" ? (
             <div className="error">This price isn’t set yet. Headliner needs HEADLINER_PRICE_CENTS before live Stripe.</div>
           ) : null}
+          {query.error === "preview" ? <div className="error">{paymentsOffMessage}</div> : null}
           {already || isStaff(user.role) ? (
             <p>
               This is already on your account. <Link href={offer.href}>Open it</Link>.
