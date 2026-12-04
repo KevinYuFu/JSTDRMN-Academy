@@ -66,3 +66,54 @@ No filler. PR 42 is the reference example.
 - `gh pr edit` fails on this repo (a GitHub Projects deprecation error). Edit a PR description with `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -F body=@file.md`.
 - In zsh, quote any `gh api` path that contains `?`.
 - Read Croc's reviews with `gh api repos/{owner}/{repo}/pulls/<n>/reviews` and inline comments with `.../pulls/<n>/comments`.
+
+## Release database snapshots
+
+A version is a git tag plus a matching Neon branch of the production database. Prisma migrations only go forward, so going back to an old tag needs the database from that same moment.
+
+Neon project `mute-butterfly-00887425` (org "Vercel: JSTDRMN Academy", Free plan). Production is the branch `main` (`br-curly-butterfly-b7os5bx9`). Saved so far:
+
+| Git tag | Neon branch | Source point |
+|---|---|---|
+| v0.1.1 (tagged Dec 2, 2026, 10:52 AM ET) | `release-v0.1.1` | production at Dec 4, 2026, 1:06 AM ET, LSN `0/47753E8` (about 38 hours after the tag; see limits) |
+
+### Each time you tag a version
+
+1. Right after `git tag`, create the Neon branch from production, with no compute and no expiry:
+   ```bash
+   neon branches create --project-id mute-butterfly-00887425 --name release-<tag> --parent main --no-compute
+   ```
+   Console: Branches → Create branch → parent `main`, name `release-<tag>`, no compute.
+2. Check it: `neon branches list --project-id mute-butterfly-00887425` shows `release-<tag>` with "Expires At: never".
+3. Add a row to the table above: tag, Neon branch, and the source point (time and LSN from the branch's `parent_timestamp` and `parent_lsn`).
+
+Protected branches are a paid-plan feature, so on the Free plan the only guard is not deleting the branch. Don't add a compute to a release branch; it would use compute hours.
+
+### Restore
+
+Test every restore on a copy first. Never point a restore at production.
+
+1. **Look at a saved release without changing anything (safe).** Create a new branch from it, add a compute, and query it:
+   ```bash
+   neon branches create --project-id mute-butterfly-00887425 --name check-release-<tag> --parent release-<tag>
+   ```
+2. **Point the app at a saved release (safe for production data).** Copy the release branch's connection string into a separate Vercel environment or a local `.env`. Production keeps its own data. Needs Yu Fu's OK, because it's an env change.
+3. **Restore production from a saved release. DESTROYS the current production data** on that branch (all databases on it). Neon keeps the old state in a backup branch (`preserve_under_name`), which counts toward the branch limit.
+   ```bash
+   neon branches restore main release-<tag> --preserve-under-name main-before-restore-<date>
+   ```
+   Only with Yu Fu's OK.
+4. **Roll back to a point in time. DESTROYS the target branch's current data** after that point. Only reaches back 6 hours on the Free plan.
+   ```bash
+   neon branches restore <target> ^self@<RFC3339 timestamp> --preserve-under-name <target>-before-restore-<date>
+   ```
+   To look at an earlier point on `main` without changing anything, create a new branch at that time: `neon branches create --name pit-check --parent <RFC3339 timestamp> --no-compute`.
+
+### Neon Free plan limits (checked Dec 4, 2026)
+
+- Point-in-time restore window: 6 hours, capped at 1 GB of change history. A release branch is the only way to keep a state longer.
+- Branches: 10 per project, counting `main`. Extra branches aren't available on Free.
+- Storage: 1 GB per project. A child branch is billed on the changes since it was created, so each long-lived release branch grows as production changes. No charge on Free, but writes fail once the project hits 1 GB.
+- Compute: 100 CU-hours per project per month. Branches without a compute use none.
+- Snapshots: 1 manual snapshot. Not used; release branches do the job.
+- Protected branches: paid plans only.
