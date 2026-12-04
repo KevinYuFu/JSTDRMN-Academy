@@ -75,7 +75,7 @@ Neon project `mute-butterfly-00887425` (org "Vercel: JSTDRMN Academy", Free plan
 
 | Git tag | Neon branch | Source point |
 |---|---|---|
-| v0.1.1 (tagged Dec 2, 2026, 10:52 AM ET) | `release-v0.1.1` | production at Dec 4, 2026, 1:06 AM ET, LSN `0/47753E8` (about 38 hours after the tag; see limits) |
+| v0.1.1 (tagged Dec 2, 2026, 10:52 AM ET) | `release-v0.1.1` | production at Dec 4, 2026, 1:06 AM ET, LSN `0/47753E8` (about 38 hours after the tag) |
 
 ### Each time you tag a version
 
@@ -87,7 +87,7 @@ Neon project `mute-butterfly-00887425` (org "Vercel: JSTDRMN Academy", Free plan
 2. Check it: `neon branches list --project-id mute-butterfly-00887425` shows `release-<tag>` with "Expires At: never".
 3. Add a row to the table above: tag, Neon branch, and the source point (time and LSN from the branch's `parent_timestamp` and `parent_lsn`).
 
-Protected branches are a paid-plan feature, so on the Free plan the only guard is not deleting the branch. Don't add a compute to a release branch; it would use compute hours.
+Saved release branches never expire. We stay on the Free plan, which has no protected branches, so the only guard is not deleting them. Don't add a compute to a release branch; it would use compute hours.
 
 ### Restore
 
@@ -103,17 +103,20 @@ Test every restore on a copy first. Never point a restore at production.
    neon branches restore main release-<tag> --preserve-under-name main-before-restore-<date>
    ```
    Only with Yu Fu's OK.
-4. **Roll back to a point in time. DESTROYS the target branch's current data** after that point. Only reaches back 6 hours on the Free plan.
+4. **Roll back to a point in time. DESTROYS the target branch's current data** after that point. The 6-hour window only limits these rewinds; it does not delete saved release branches.
    ```bash
    neon branches restore <target> ^self@<RFC3339 timestamp> --preserve-under-name <target>-before-restore-<date>
    ```
    To look at an earlier point on `main` without changing anything, create a new branch at that time: `neon branches create --name pit-check --parent <RFC3339 timestamp> --no-compute`.
 
+When a restore keeps a backup branch and the restored branch has child branches, Neon moves those children onto the backup branch.
+
 ### Neon Free plan limits (checked Dec 4, 2026)
 
-- Point-in-time restore window: 6 hours, capped at 1 GB of change history. A release branch is the only way to keep a state longer.
+- Point-in-time restore window: 6 hours, capped at 1 GB of change history. This only limits rewinding to a past moment. Saved release branches never expire.
+- We stay on the Free plan.
 - Branches: 10 per project, counting `main`. Extra branches aren't available on Free.
 - Storage: 1 GB per project. A child branch is billed on the changes since it was created, so each long-lived release branch grows as production changes. No charge on Free, but writes fail once the project hits 1 GB.
 - Compute: 100 CU-hours per project per month. Branches without a compute use none.
 - Snapshots: 1 manual snapshot. Not used; release branches do the job.
-- Protected branches: paid plans only.
+- Protected branches: not available on Free.
