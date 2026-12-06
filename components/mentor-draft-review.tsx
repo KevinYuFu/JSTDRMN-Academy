@@ -16,10 +16,6 @@ export function MentorDraftReview() {
         <h1 className={styles.title}>One-on-one mentor sessions</h1>
         <p className={styles.sub}>Content review for mentor profiles before anything goes live.</p>
 
-        <div className={styles.priceNote}>
-          <strong>Provisional pricing:</strong> {MENTOR_DRAFT_RATE_LABEL} unless a card shows its own rate. Idea only — not live checkout.
-        </div>
-
         <div className={styles.grid}>
           {MENTOR_DRAFTS.map((mentor, index) => (
             <article key={mentor.slug} className={styles.card} data-mentor={mentor.slug}>
