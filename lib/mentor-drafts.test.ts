@@ -16,11 +16,11 @@ describe("mentor draft profiles", () => {
   it("keeps the reviewed order and public names", () => {
     assert.deepEqual(
       MENTOR_DRAFTS.map((item) => item.name),
-      ["Yuzu", "ODIN", "DAWNER", "VYMVN"],
+      ["Yuzu", "ODIN", "DAWNER", "VYMVN", "Kisaki"],
     );
     assert.deepEqual(
       MENTOR_DRAFTS.map((item) => item.slug),
-      ["yuzu", "odin", "dawner", "vymvn"],
+      ["yuzu", "odin", "dawner", "vymvn", "kisaki"],
     );
     assert.equal(draft("yuzu").name, "Yuzu");
     assert.equal(draft("yuzu").portraitAlt, "Yuzu");
@@ -28,20 +28,30 @@ describe("mentor draft profiles", () => {
     assert.equal(text.includes("Yu Fu"), false);
   });
 
-  it("uses one provisional rate for every card", () => {
+  it("keeps the shared provisional rate and Kisaki's own rate", () => {
     assert.equal(MENTOR_DRAFT_RATE_LABEL, "CAD $60 / 1h");
     assert.equal(MENTOR_DRAFT_RATE_LABEL.endsWith("1h"), true);
-    assert.equal(new Set([MENTOR_DRAFT_RATE_LABEL]).size, 1);
+    assert.equal(draft("kisaki").rateLabel, "CAD $69 / 1h");
+    for (const slug of ["yuzu", "odin", "dawner", "vymvn"]) {
+      assert.equal(draft(slug).rateLabel, undefined);
+    }
   });
 
   it("keeps teaching topics and genres in separate lists", () => {
     const topics = ["Ableton", "DJing", "production", "mixing/mastering"];
+    for (const slug of ["yuzu", "odin", "dawner", "vymvn"]) {
+      assert.deepEqual([...draft(slug).specialties], topics);
+    }
+    assert.deepEqual(
+      [...draft("kisaki").specialties],
+      ["Ableton", "Logic", "DJing", "vocal production", "mixing/mastering"],
+    );
     assert.deepEqual([...draft("yuzu").genres], ["bass music"]);
     assert.deepEqual([...draft("odin").genres], ["bass music"]);
     assert.deepEqual([...draft("dawner").genres], ["house", "bass music"]);
     assert.deepEqual([...draft("vymvn").genres], ["electronic", "dance music", "house", "bass music"]);
+    assert.deepEqual([...draft("kisaki").genres], ["techno", "bass music", "melodic"]);
     for (const item of MENTOR_DRAFTS) {
-      assert.deepEqual([...item.specialties], topics);
       assert.equal(new Set(item.genres).size, item.genres.length);
       assert.equal(new Set(item.specialties).size, item.specialties.length);
       for (const genre of item.genres) {
@@ -76,6 +86,12 @@ describe("mentor draft profiles", () => {
     assert.equal(draft("odin").instagramLabel, "instagram.com/odinsounds");
     assert.equal(draft("dawner").instagramLabel, "instagram.com/dawner.ca");
     assert.equal(draft("vymvn").instagramLabel, "instagram.com/vymvn");
+    assert.equal(
+      draft("kisaki").bio,
+      "Touring DJ, producer, vocalist with more than 10 years of experience in performance and production in the electronic scene.",
+    );
+    assert.equal(draft("kisaki").instagramUrl, "https://www.instagram.com/kisakimusic/");
+    assert.equal(draft("kisaki").instagramLabel, "instagram.com/kisakimusic");
   });
 
   it("serves local portraits and stays unpublished", () => {
@@ -115,6 +131,8 @@ describe("mentor draft profiles", () => {
     assert.equal(view.includes("Yu Fu"), false);
     assert.equal(page.includes("MentorDraftReview"), true);
     assert.equal(view.includes("MENTOR_DRAFT_RATE_LABEL"), true);
+    assert.match(view, /rateLabel=\{mentor\.rateLabel \?\? MENTOR_DRAFT_RATE_LABEL\}/);
+    assert.equal(view.includes("for everyone"), false);
     assert.equal(view.includes('rateNote="provisional"'), true);
     const face = readFileSync(path.join(root, "components/mentor-card-face.tsx"), "utf8");
     assert.equal(face.includes("Teaching topics"), true);

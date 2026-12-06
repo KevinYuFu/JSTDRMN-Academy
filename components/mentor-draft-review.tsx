@@ -17,7 +17,7 @@ export function MentorDraftReview() {
         <p className={styles.sub}>Content review for mentor profiles before anything goes live.</p>
 
         <div className={styles.priceNote}>
-          <strong>Provisional pricing:</strong> {MENTOR_DRAFT_RATE_LABEL} for everyone listed below. Idea only — not live checkout.
+          <strong>Provisional pricing:</strong> {MENTOR_DRAFT_RATE_LABEL} unless a card shows its own rate. Idea only — not live checkout.
         </div>
 
         <div className={styles.grid}>
@@ -28,7 +28,7 @@ export function MentorDraftReview() {
                 photoSrc={mentor.portraitSrc}
                 photoAlt={mentor.portraitAlt}
                 photoPriority={index < 2}
-                rateLabel={MENTOR_DRAFT_RATE_LABEL}
+                rateLabel={mentor.rateLabel ?? MENTOR_DRAFT_RATE_LABEL}
                 rateNote="provisional"
                 bio={mentor.bio}
                 specialties={mentor.specialties}

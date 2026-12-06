@@ -202,9 +202,11 @@ describe("postgres migrations on deploy", () => {
     const mentorSql = readFileSync(join(migrationRoot, "20261107120000_insert_reviewed_mentors", "migration.sql"), "utf8");
     assert.match(mentorSql, /INSERT INTO "Mentor"/);
     assert.match(mentorSql, /WHERE NOT EXISTS/);
-    for (const id of ["mnt_yuzu", "mnt_odin", "mnt_dawner", "mnt_vymvn"]) {
+    const publishedMentorIds = ["mnt_yuzu", "mnt_odin", "mnt_dawner", "mnt_vymvn"];
+    for (const id of publishedMentorIds) {
       assert.match(mentorSql, new RegExp(id));
     }
+    assert.equal(mentorSql.includes("kisaki"), false);
     assert.equal(/update\s+"/i.test(mentorSql), false);
     assert.equal(/delete\s+from/i.test(mentorSql), false);
     assert.equal(/drop table/i.test(mentorSql), false);
@@ -215,12 +217,15 @@ describe("postgres migrations on deploy", () => {
     assert.equal(/not null/i.test(rateSql), false);
     assert.equal(/delete\s+from/i.test(rateSql), false);
     assert.equal(/drop table/i.test(rateSql), false);
-    for (const mentor of MENTOR_DRAFTS) {
-      const id = `mnt_${mentor.slug}`;
+    for (const id of publishedMentorIds) {
+      const mentor = MENTOR_DRAFTS.find((item) => item.slug === id.replace(/^mnt_/, ""));
+      assert.ok(mentor, id);
+      assert.equal(mentor.rateLabel, undefined);
       assert.match(rateSql, new RegExp(`SET "rateLabel" = '${MENTOR_DRAFT_RATE_LABEL.replace("$", "\\$")}' WHERE "id" = '${id}' AND "rateLabel" IS NULL`));
       assert.match(rateSql, new RegExp(`SET "instagramUrl" = '${mentor.instagramUrl}' WHERE "id" = '${id}' AND "instagramUrl" IS NULL`));
       assert.match(rateSql, new RegExp(`SET "instagramLabel" = '${mentor.instagramLabel}' WHERE "id" = '${id}' AND "instagramLabel" IS NULL`));
     }
+    assert.equal(rateSql.includes("kisaki"), false);
     assert.match(readFileSync(join(migrationRoot, "migration_lock.toml"), "utf8"), /postgresql/);
 
     const catalogSql = readFileSync(join(migrationRoot, "20261107180000_insert_catalog_courses", "migration.sql"), "utf8");
