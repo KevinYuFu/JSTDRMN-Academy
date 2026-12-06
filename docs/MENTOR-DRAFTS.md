@@ -1,6 +1,6 @@
 # Mentor draft review
 
-Local draft only. These four profiles are not Mentor rows and are not bookable.
+Local draft only. These profiles are not Mentor rows and are not bookable.
 
 ## Where the data is
 

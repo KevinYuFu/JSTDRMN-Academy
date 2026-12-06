@@ -41,6 +41,7 @@ export type MentorDraft = {
   instagramLabel: string;
   portraitSrc: string;
   portraitAlt: string;
+  rateLabel?: string;
 };
 
 export const MENTOR_DRAFTS: readonly MentorDraft[] = [
@@ -87,6 +88,18 @@ export const MENTOR_DRAFTS: readonly MentorDraft[] = [
     instagramLabel: "instagram.com/vymvn",
     portraitSrc: "/mentor-draft-portraits/vymvn.jpg",
     portraitAlt: "VYMVN",
+  },
+  {
+    slug: "kisaki",
+    name: "Kisaki",
+    bio: "Touring DJ, producer, vocalist with more than 10 years of experience in performance and production in the electronic scene.",
+    specialties: ["Ableton", "Logic", "DJing", "vocal production", "mixing/mastering"],
+    genres: ["techno", "bass music", "melodic"],
+    instagramUrl: "https://www.instagram.com/kisakimusic/",
+    instagramLabel: "instagram.com/kisakimusic",
+    portraitSrc: "/mentor-draft-portraits/kisaki.jpg",
+    portraitAlt: "Kisaki",
+    rateLabel: "CAD $69 / 1h",
   },
 ];
 

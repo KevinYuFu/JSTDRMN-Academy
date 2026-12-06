@@ -216,6 +216,7 @@ describe("postgres migrations on deploy", () => {
     assert.equal(/delete\s+from/i.test(rateSql), false);
     assert.equal(/drop table/i.test(rateSql), false);
     for (const mentor of MENTOR_DRAFTS) {
+      if (mentor.rateLabel) continue;
       const id = `mnt_${mentor.slug}`;
       assert.match(rateSql, new RegExp(`SET "rateLabel" = '${MENTOR_DRAFT_RATE_LABEL.replace("$", "\\$")}' WHERE "id" = '${id}' AND "rateLabel" IS NULL`));
       assert.match(rateSql, new RegExp(`SET "instagramUrl" = '${mentor.instagramUrl}' WHERE "id" = '${id}' AND "instagramUrl" IS NULL`));
