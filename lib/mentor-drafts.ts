@@ -41,7 +41,6 @@ export type MentorDraft = {
   instagramLabel: string;
   portraitSrc: string;
   portraitAlt: string;
-  /** Set only when this draft's rate is not MENTOR_DRAFT_RATE_LABEL. */
   rateLabel?: string;
 };
 
