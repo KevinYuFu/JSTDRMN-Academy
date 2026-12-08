@@ -17,7 +17,7 @@ export function MentorDraftReview() {
         <p className={styles.sub}>Content review for mentor profiles before anything goes live.</p>
 
         <div className={styles.grid}>
-          {MENTOR_DRAFTS.map((mentor, index) => (
+          {MENTOR_DRAFTS.filter((m) => m.slug !== "odin").map((mentor, index) => (
             <article key={mentor.slug} className={styles.card} data-mentor={mentor.slug}>
               <MentorCardFace
                 name={mentor.name}
