@@ -53,3 +53,6 @@ next-env.d.ts
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Playwright browser tool output (logs, screenshots)
+/.playwright-mcp/
