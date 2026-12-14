@@ -15,7 +15,6 @@ How work on this repo is planned, built, reviewed and tracked. What to work on n
 | Rules that don't change | This repo: `CLAUDE.md`, `docs/DESIGN-PHILOSOPHY.md`, `docs/KNOWN-PITFALLS.md`, this file |
 | Code work: tasks, bugs, PRs, status | Notion **Academy Work Tracker**, one row per task or PR. Use its **Open work** view, sorted by priority. |
 | How the tracker works | The tracker's parent page in Notion, "Online academy with subscriptions" |
-| The cleanup effort: scores, rules, PR list | Notion row **Cleanup and refactor** |
 | When and how to write a plan | Notion page **Plan-first workflow** |
 | Old snapshots and builder prompts | Notion **Academy Archive** (history only; don't use it for current work) |
 | Yu's business to-dos | Notion **Tasks** (not for code work) |
@@ -33,11 +32,9 @@ Plans and backlog items go in tracker rows, never in repo files or as text on No
 7. **Review**: Croc reviews. Fix every finding, or reply with the reason you disagree. Push, then update the row.
 8. **Merge**: Yu merges. Set the row to Merged, tick Done, and put the merge commit in Head commit.
 
-## Line rules for refactors
+## Line rule for cleanups
 
-- Removing repeated code must cut lines (not counting tests). If sharing the code doesn't make it smaller, leave the copies.
-- Readability refactors should cut lines or stay about even.
-- Moving code (feature folders) isn't covered by the line rule; Yu decides whether to do it.
+A change that removes repeated code or makes code easier to read must cut lines (not counting tests). If it doesn't, leave the code as it is.
 
 ## Checks before asking for review
 
